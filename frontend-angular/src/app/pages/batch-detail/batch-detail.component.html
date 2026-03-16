@@ -1,0 +1,234 @@
+<div class="detail-shell">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="back-btn" (click)="goBack()">
+      <i class="pi pi-arrow-left"></i>
+    </button>
+    <div class="topbar-sep"></div>
+    <div class="logo">CALIBER</div>
+    <div class="topbar-sep"></div>
+    <span class="batch-label">{{ batchNo }}</span>
+    <span class="topbar-title">Batch Quality Report</span>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="detail-content">
+
+    <!-- Tab selector -->
+    <div class="tab-bar">
+      <div
+        class="tab-item"
+        [class.active]="activeTab === 0"
+        (click)="activeTab = 0"
+      >
+        <i class="pi pi-cog"></i>
+        <span>CPP — Critical Process Parameters</span>
+      </div>
+      <div
+        class="tab-item"
+        [class.active]="activeTab === 1"
+        (click)="activeTab = 1"
+      >
+        <i class="pi pi-chart-bar"></i>
+        <span>CQA — Critical Quality Attributes</span>
+      </div>
+    </div>
+
+    <!-- ── CPP TAB ── -->
+    <div class="tab-content" *ngIf="activeTab === 0">
+
+      <div class="loading-box" *ngIf="cppLoading">
+        <div class="spinner"></div>
+        <span>LOADING CPP DATA…</span>
+      </div>
+
+      <div class="error-box" *ngIf="cppError && !cppLoading">
+        <i class="pi pi-exclamation-triangle"></i>
+        CPP data not available for batch {{ batchNo }}
+      </div>
+
+      <ng-container *ngIf="!cppLoading && !cppError && cppData">
+
+        <!-- main parameter table -->
+        <div class="section">
+          <div class="section-title">// Process Parameters</div>
+          <p-table [value]="cppRows" styleClass="caliber-table detail-table">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>PARAMETER</th>
+                <th>VALUE</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row>
+              <tr>
+                <td class="param-label">{{ row.label }}</td>
+                <td class="param-value">{{ row.value }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+
+        <!-- product temperature readings -->
+        <div class="section" *ngIf="cppTemperature">
+          <div class="section-title">// Product Temperature (°C)</div>
+          <div class="kpi-row">
+            <div class="kpi-card">
+              <div class="kpi-label">MIN</div>
+              <div class="kpi-value">{{ cppTemperature.min }}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">MAX</div>
+              <div class="kpi-value">{{ cppTemperature.max }}</div>
+            </div>
+            <div class="kpi-card accent">
+              <div class="kpi-label">AVG</div>
+              <div class="kpi-value">{{ cppTemperature.avg }}</div>
+            </div>
+          </div>
+          <div class="readings-row" *ngIf="cppTemperature.readings?.length">
+            <span class="readings-label">READINGS</span>
+            <span class="reading-chip" *ngFor="let r of cppTemperature.readings">{{ r }}°C</span>
+          </div>
+        </div>
+
+        <!-- hardness readings -->
+        <div class="section" *ngIf="cppHardness.length > 0">
+          <div class="section-title">// Hardness Readings (N)</div>
+          <div class="readings-row">
+            <span class="reading-chip" *ngFor="let r of cppHardness">{{ r }}</span>
+          </div>
+        </div>
+
+        <!-- uniformity of weight -->
+        <div class="section" *ngIf="cppWeight">
+          <div class="section-title">// Uniformity of Weight</div>
+          <div class="kpi-row">
+            <div class="kpi-card">
+              <div class="kpi-label">MIN WT</div>
+              <div class="kpi-value">{{ cppWeight.min_wt }}<span class="kpi-unit">mg</span></div>
+              <div class="kpi-sub">{{ cppWeight.min_pct }}%</div>
+            </div>
+            <div class="kpi-card accent">
+              <div class="kpi-label">AVG WT</div>
+              <div class="kpi-value">{{ cppWeight.avg_wt }}<span class="kpi-unit">mg</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">MAX WT</div>
+              <div class="kpi-value">{{ cppWeight.max_wt }}<span class="kpi-unit">mg</span></div>
+              <div class="kpi-sub">{{ cppWeight.max_pct }}%</div>
+            </div>
+          </div>
+        </div>
+
+      </ng-container>
+    </div>
+
+    <!-- ── CQA TAB ── -->
+    <div class="tab-content" *ngIf="activeTab === 1">
+
+      <div class="loading-box" *ngIf="cqaLoading">
+        <div class="spinner"></div>
+        <span>LOADING CQA DATA…</span>
+      </div>
+
+      <div class="error-box" *ngIf="cqaError && !cqaLoading">
+        <i class="pi pi-exclamation-triangle"></i>
+        CQA data not available for batch {{ batchNo }}
+      </div>
+
+      <ng-container *ngIf="!cqaLoading && !cqaError && cqaData">
+
+        <!-- assay -->
+        <div class="section" *ngIf="cqaAssay">
+          <div class="section-title">// Assay</div>
+          <div class="kpi-row">
+            <div class="kpi-card" *ngIf="cqaAssay.artemether_pct != null">
+              <div class="kpi-label">ARTEMETHER</div>
+              <div class="kpi-value" [style.color]="qcColor(cqaAssay.artemether_pct)">{{ cqaAssay.artemether_pct }}%</div>
+            </div>
+            <div class="kpi-card" *ngIf="cqaAssay.lumefantrine_pct != null">
+              <div class="kpi-label">LUMEFANTRINE</div>
+              <div class="kpi-value" [style.color]="qcColor(cqaAssay.lumefantrine_pct)">{{ cqaAssay.lumefantrine_pct }}%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- in-process blend -->
+        <div class="section" *ngIf="cqaBlend">
+          <div class="section-title">// In-Process Blend</div>
+          <div class="kpi-row">
+            <div class="kpi-card" *ngIf="cqaBlend.assay_artemether_pct != null">
+              <div class="kpi-label">ARTEMETHER (BLEND)</div>
+              <div class="kpi-value" [style.color]="qcColor(cqaBlend.assay_artemether_pct)">{{ cqaBlend.assay_artemether_pct }}%</div>
+            </div>
+            <div class="kpi-card" *ngIf="cqaBlend.assay_lumefantrine_pct != null">
+              <div class="kpi-label">LUMEFANTRINE (BLEND)</div>
+              <div class="kpi-value" [style.color]="qcColor(cqaBlend.assay_lumefantrine_pct)">{{ cqaBlend.assay_lumefantrine_pct }}%</div>
+            </div>
+            <div class="kpi-card" *ngIf="cqaBlend.lod_pct != null">
+              <div class="kpi-label">LOD (%)</div>
+              <div class="kpi-value">{{ cqaBlend.lod_pct }}%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- dissolution -->
+        <div class="section" *ngIf="cqaDissolution">
+          <div class="section-title">// Dissolution</div>
+          <p-table [value]="[cqaDissolution]" styleClass="caliber-table detail-table">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>COMPOUND / TIME</th>
+                <th>MIN</th>
+                <th>AVG</th>
+                <th>MAX</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-d>
+              <tr *ngIf="d.artemether_1hr">
+                <td class="param-label">Artemether — 1 hr</td>
+                <td [style.color]="qcColor(d.artemether_1hr.min)">{{ d.artemether_1hr.min }}%</td>
+                <td [style.color]="qcColor(d.artemether_1hr.avg)"><strong>{{ d.artemether_1hr.avg }}%</strong></td>
+                <td [style.color]="qcColor(d.artemether_1hr.max)">{{ d.artemether_1hr.max }}%</td>
+              </tr>
+              <tr *ngIf="d.artemether_3hr">
+                <td class="param-label">Artemether — 3 hr</td>
+                <td [style.color]="qcColor(d.artemether_3hr.min)">{{ d.artemether_3hr.min }}%</td>
+                <td [style.color]="qcColor(d.artemether_3hr.avg)"><strong>{{ d.artemether_3hr.avg }}%</strong></td>
+                <td [style.color]="qcColor(d.artemether_3hr.max)">{{ d.artemether_3hr.max }}%</td>
+              </tr>
+              <tr *ngIf="d.lumefantrine">
+                <td class="param-label">Lumefantrine</td>
+                <td [style.color]="qcColor(d.lumefantrine.min)">{{ d.lumefantrine.min }}%</td>
+                <td [style.color]="qcColor(d.lumefantrine.avg)"><strong>{{ d.lumefantrine.avg }}%</strong></td>
+                <td [style.color]="qcColor(d.lumefantrine.max)">{{ d.lumefantrine.max }}%</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+
+        <!-- related substances (HPLC) -->
+        <div class="section" *ngIf="cqaImpurities.length > 0">
+          <div class="section-title">// Related Substances (HPLC)</div>
+          <div class="impurity-grid">
+            <div class="impurity-card" *ngFor="let imp of cqaImpurities">
+              <div class="imp-label">{{ imp.key }}</div>
+              <div class="imp-bar-wrap">
+                <p-progressBar
+                  [value]="imp.val"
+                  [showValue]="false"
+                  [style]="{ height:'4px' }"
+                  [styleClass]="imp.val < 75 ? 'qc-fail' : imp.val < 88 ? 'qc-hold' : 'qc-pass'">
+                </p-progressBar>
+              </div>
+              <div class="imp-value" [style.color]="qcColor(imp.val)">{{ imp.val }}%</div>
+            </div>
+          </div>
+        </div>
+
+      </ng-container>
+    </div>
+
+  </div><!-- /detail-content -->
+</div>

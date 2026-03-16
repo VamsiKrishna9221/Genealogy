@@ -1,0 +1,373 @@
+<div class="tree-shell">
+
+  <!-- ── TOPBAR ── -->
+  <div class="topbar">
+    <div class="logo" (click)="goToDashboard()" style="cursor:pointer">
+      <span class="logo-text">CALIBER</span>
+      <span class="logo-dim"> / Genealogy</span>
+    </div>
+    <div class="topbar-sep"></div>
+    <div class="batch-pill">
+      <div class="pulse-dot" [class.loading]="liveLoading"></div>
+      <span *ngIf="!liveBatchNo">DEMO · Amoxicillin 500mg Tab · Static Data</span>
+      <span *ngIf="liveBatchNo && liveLoading">Loading {{ liveBatchNo }} …</span>
+      <span *ngIf="liveBatchNo && !liveLoading && !liveError">{{ liveBatchNo }} · Live Genealogy Tree</span>
+      <span *ngIf="liveBatchNo && liveError" style="color:var(--fail)">{{ liveBatchNo }} · Load failed — showing demo data</span>
+    </div>
+    <div class="topbar-actions">
+      <button pButton
+        [class.active]="currentView === 'tree'"
+        class="p-button-outlined p-button-sm"
+        label="TREE VIEW"
+        (click)="setView('tree')">
+      </button>
+      <button pButton
+        [class.active]="currentView === 'flat'"
+        class="p-button-outlined p-button-sm"
+        label="FLAT LIST"
+        (click)="setView('flat')">
+      </button>
+      <button pButton class="p-button-outlined p-button-sm" label="EXPAND ALL"  (click)="expandAll()"></button>
+      <button pButton class="p-button-outlined p-button-sm" label="COLLAPSE"    (click)="collapseAll()"></button>
+      <button pButton class="p-button-outlined p-button-sm" label="EXPORT"      (click)="exportTree()"></button>
+    </div>
+  </div>
+
+  <!-- ── LAYOUT ── -->
+  <div class="layout">
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+
+      <!-- ── BATCH QUERY FORM ── -->
+      <div class="batch-query-form">
+        <div class="bqf-field">
+          <div class="bqf-label">PRODUCT</div>
+          <p-autoComplete
+            [(ngModel)]="batchQueryFilter.productCode"
+            [suggestions]="filteredProductSuggestions"
+            (completeMethod)="filterProducts($event)"
+            [dropdown]="true"
+            [forceSelection]="true"
+            placeholder="Select product…"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          ></p-autoComplete>
+        </div>
+        <div class="bqf-dates">
+          <div class="bqf-field">
+            <div class="bqf-label">FROM</div>
+            <p-calendar [(ngModel)]="batchQueryFilter.startDate" dateFormat="yy-mm-dd" styleClass="w-full"></p-calendar>
+          </div>
+          <div class="bqf-field">
+            <div class="bqf-label">TO</div>
+            <p-calendar [(ngModel)]="batchQueryFilter.endDate" dateFormat="yy-mm-dd" styleClass="w-full"></p-calendar>
+          </div>
+        </div>
+        <button pButton label="QUERY BATCHES" class="bqf-btn w-full" (click)="applyBatchQuery()"></button>
+      </div>
+
+      <!-- Query loading -->
+      <div class="bq-loading" *ngIf="batchQueryLoading">
+        <div class="bq-spinner"></div>
+        <span>LOADING BATCHES…</span>
+      </div>
+
+      <!-- Query results -->
+      <ng-container *ngIf="!batchQueryLoading && batchQueryResults.length > 0">
+        <div class="qr-header">
+          <span>RESULTS · {{ batchQueryResults.length }}</span>
+          <button class="qr-clear" (click)="clearBatchQuery()">✕ CLEAR</button>
+        </div>
+        <cdk-virtual-scroll-viewport [itemSize]="50" class="batch-list">
+          <div
+            class="batch-item"
+            *cdkVirtualFor="let b of batchQueryResults"
+            [class.active]="liveBatchNo === b.batch_no"
+            (click)="loadBatchFromQuery(b.batch_no)"
+            [title]="'Load genealogy for ' + b.batch_no"
+          >
+            <div class="bi-strip" [style.background]="batchStatusColor(b.status)"></div>
+            <div class="bi-info">
+              <div class="bi-id">{{ b.batch_no }}</div>
+              <div class="bi-name">{{ b.production_date?.slice(0,10) ?? '—' }} · {{ b.batch_size ?? '—' }} kg</div>
+            </div>
+            <div class="bi-status-dot" [style.background]="batchStatusColor(b.status)"></div>
+          </div>
+        </cdk-virtual-scroll-viewport>
+      </ng-container>
+
+      <!-- Query empty state -->
+      <div class="bq-empty" *ngIf="!batchQueryLoading && batchQueryResults.length === 0 && batchQueryFilter.productCode">
+        <div class="bq-empty-icon">◌</div>
+        <div class="bq-empty-text">No batches found</div>
+      </div>
+
+      <!-- Legend + batch list (current tree, shown when no query results) -->
+      <ng-container *ngIf="batchQueryResults.length === 0 && !batchQueryFilter.productCode">
+        <div class="legend">
+          <div class="legend-row" *ngFor="let leg of stageLegend" (click)="filterByStage(leg.code)">
+            <div class="legend-dot" [style.background]="leg.color"></div>
+            <div class="legend-label">{{ leg.label }}</div>
+            <div class="legend-count" [style.color]="leg.color">{{ leg.count }}</div>
+          </div>
+        </div>
+        <div class="batch-list">
+          <ng-container *ngFor="let stage of ['FG','SF','PM','RM']">
+            <ng-container *ngIf="batchesByStage[stage] && batchesByStage[stage].length > 0">
+              <div class="batch-group-title">{{ stageNames[stage] }}</div>
+              <div
+                class="batch-item"
+                *ngFor="let b of batchesByStage[stage]"
+                [class.active]="selectedId === b.id"
+                (click)="clickBatchListItem(b.id)"
+              >
+                <div class="bi-strip" [style.background]="nodeColor(b)"></div>
+                <div class="bi-info">
+                  <div class="bi-id">{{ b.id }}</div>
+                  <div class="bi-name">{{ b.name }}</div>
+                </div>
+                <div class="bi-status-dot" [style.background]="statusDotColor(b.status)"></div>
+              </div>
+            </ng-container>
+          </ng-container>
+        </div>
+      </ng-container>
+
+    </div>
+
+    <!-- ── CANVAS AREA ── -->
+    <div class="canvas-area" *ngIf="currentView === 'tree'">
+      <div class="canvas-scroll" #canvasScroll
+        (click)="$event.target === $event.currentTarget && closeDetail()">
+        <div class="tree-canvas"
+          [style.transform]="'scale(' + scale + ')'"
+          [style.transform-origin]="'top left'"
+          [style.min-width.px]="canvasW"
+          [style.min-height.px]="canvasH">
+
+          <!-- column headers -->
+          <div class="col-header"
+            *ngFor="let col of COLUMNS"
+            [style.left.px]="col.x"
+            [style.width.px]="210">
+            {{ col.label }}
+          </div>
+
+          <!-- SVG connectors -->
+          <svg class="connectors-svg" [attr.width]="canvasW" [attr.height]="canvasH" overflow="visible">
+            <g *ngFor="let c of connectors">
+              <path
+                [attr.d]="c.d"
+                fill="none"
+                [attr.stroke]="c.stroke"
+                [attr.stroke-width]="connectorHighlight(c).width"
+                [attr.stroke-opacity]="connectorHighlight(c).opacity"
+                [attr.stroke-dasharray]="c.strokeDasharray"
+              ></path>
+              <!-- animated flow dot on pass paths -->
+              <circle *ngIf="c.animated" r="3" [attr.fill]="c.stroke" opacity="0.8">
+                <animateMotion
+                  [attr.dur]="'1.8s'"
+                  repeatCount="indefinite"
+                  [attr.path]="c.animPath">
+                </animateMotion>
+              </circle>
+            </g>
+          </svg>
+
+          <!-- NODES -->
+          <div
+            *ngFor="let id of nodeIds()"
+            class="node"
+            [class.selected]="isSelected(id)"
+            [class.dimmed]="isDimmed(id)"
+            [style.left.px]="posOf(id).x"
+            [style.top.px]="posOf(id).y"
+            (click)="selectNode(id)"
+          >
+            <ng-container *ngIf="BATCHES[id] as b">
+              <div class="node-stripe" [style.background]="nodeColor(b)"></div>
+              <div class="node-body">
+                <div class="node-stage" [style.color]="nodeColor(b)">
+                  {{ b.stage }} · {{ stageNames[b.stage] }}
+                </div>
+                <div class="node-id">{{ b.id }}</div>
+                <div class="node-name">{{ b.name }}</div>
+                <div class="node-meta">
+                  <div class="meta-chip">QC {{ avgQC(b) }}%</div>
+                  <div class="meta-chip capa-chip" *ngIf="b.capa">⚠ CAPA</div>
+                  <div class="meta-chip">{{ b.supplier.split(' ')[0] }}</div>
+                </div>
+              </div>
+              <div class="node-footer">
+                <div class="node-qty">{{ b.qty }}</div>
+                <div class="node-status-badge" [ngClass]="'status-' + b.status">
+                  {{ statusLabel[b.status] ?? b.status | uppercase }}
+                </div>
+              </div>
+            </ng-container>
+          </div>
+
+        </div><!-- /tree-canvas -->
+      </div>
+
+      <!-- zoom controls -->
+      <div class="zoom-controls">
+        <button class="zoom-btn" (click)="zoom(0.1)">+</button>
+        <div class="zoom-label">{{ zoomLabel }}</div>
+        <button class="zoom-btn" (click)="zoom(-0.1)">−</button>
+        <button class="zoom-btn" style="font-size:11px" (click)="resetZoom()">⊙</button>
+      </div>
+    </div>
+
+    <!-- ── FLAT LIST VIEW ── -->
+    <div class="canvas-area flat-view" *ngIf="currentView === 'flat'">
+      <p-table
+        [value]="flatBatches"
+        selectionMode="single"
+        [(selection)]="detailBatch"
+        (onRowSelect)="selectNode($any($event).data.id)"
+        styleClass="caliber-table"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th>BATCH ID</th>
+            <th>MATERIAL</th>
+            <th>STAGE</th>
+            <th>STATUS</th>
+            <th>QTY</th>
+            <th>SUPPLIER</th>
+            <th>EXPIRY</th>
+            <th>AVG QC</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-b>
+          <tr [pSelectableRow]="b">
+            <td>
+              <span style="font-weight:600">{{ b.id }}</span>
+              <span *ngIf="b.capa" style="color:var(--fail);margin-left:6px;font-size:9px">⚠ CAPA</span>
+            </td>
+            <td>{{ b.name }}</td>
+            <td>
+              <span class="stage-pill" [style.background]="nodeColor(b) + '18'" [style.color]="nodeColor(b)">
+                {{ b.stage }}
+              </span>
+            </td>
+            <td><span class="badge {{ 'badge-' + b.status }}">{{ statusLabel[b.status] ?? b.status | uppercase }}</span></td>
+            <td>{{ b.qty }}</td>
+            <td>{{ b.supplier }}</td>
+            <td [style.color]="b.status === 'fail' ? 'var(--fail)' : ''">{{ b.exp }}</td>
+            <td>
+              <div class="qc-inline">
+                <p-progressBar [value]="avgQC(b)" [showValue]="false"
+                  [style]="{ height:'4px', width:'60px' }"
+                  [styleClass]="avgQC(b) < 75 ? 'qc-fail' : avgQC(b) < 88 ? 'qc-hold' : 'qc-pass'">
+                </p-progressBar>
+                <span [style.color]="qcColor(avgQC(b))">{{ avgQC(b) }}%</span>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <!-- ── DETAIL PANEL ── -->
+    <div class="detail-panel" [class.hidden]="!detailVisible">
+      <div class="dp-header" *ngIf="detailBatch">
+        <div class="dp-title">// Node Detail</div>
+        <div class="dp-actions">
+          <button pButton
+            class="p-button-outlined p-button-sm"
+            label="CPP / CQA"
+            icon="pi pi-chart-bar"
+            (click)="openBatchDetail(detailBatch!.id)">
+          </button>
+          <button class="dp-close" (click)="closeDetail()">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-body" *ngIf="detailBatch as b">
+
+        <!-- stage badge -->
+        <div class="dp-section">
+          <div class="dp-stage-badge"
+            [style.background]="nodeColor(b) + '18'"
+            [style.color]="nodeColor(b)"
+            [style.border]="'1px solid ' + nodeColor(b) + '40'">
+            {{ b.stage }} · {{ stageNames[b.stage] }}
+          </div>
+          <div class="dp-big-id">{{ b.id }}</div>
+          <div class="dp-big-name">{{ b.name }}</div>
+          <div class="dp-row"><span class="dp-label">Status</span><span class="dp-value badge {{ 'badge-' + b.status }}">{{ statusLabel[b.status] ?? b.status | uppercase }}</span></div>
+          <div class="dp-row"><span class="dp-label">Quantity</span><span class="dp-value">{{ b.qty }}</span></div>
+          <div class="dp-row"><span class="dp-label">Lot Number</span><span class="dp-value">{{ b.lot }}</span></div>
+          <div class="dp-row"><span class="dp-label">Expiry</span><span class="dp-value" [style.color]="b.status === 'fail' ? 'var(--fail)' : ''">{{ b.exp }}</span></div>
+          <div class="dp-row"><span class="dp-label">Supplier</span><span class="dp-value">{{ b.supplier }}</span></div>
+          <div class="dp-row"><span class="dp-label">Location</span><span class="dp-value">{{ b.site }}</span></div>
+          <div class="dp-row"><span class="dp-label">COA</span><span class="dp-value dp-link">{{ b.coa }}</span></div>
+          <div class="dp-row" *ngIf="b.capa">
+            <span class="dp-label">CAPA</span>
+            <span class="dp-value" style="color:var(--fail)">{{ b.capa }}</span>
+          </div>
+        </div>
+
+        <!-- QC bars -->
+        <div class="dp-section">
+          <div class="dp-section-title">// QC Test Results</div>
+          <div class="qc-bar-wrap" *ngFor="let q of detailQcEntries">
+            <div class="qc-bar-label">
+              <span>{{ q.key | uppercase }}</span>
+              <span [style.color]="qcColor(q.val)">{{ q.val }}%</span>
+            </div>
+            <p-progressBar
+              [value]="q.val"
+              [showValue]="false"
+              [style]="{ height:'4px' }"
+              [styleClass]="q.val < 75 ? 'qc-fail' : q.val < 88 ? 'qc-hold' : 'qc-pass'">
+            </p-progressBar>
+          </div>
+        </div>
+
+        <!-- child batches -->
+        <div class="dp-section" *ngIf="b.children && b.children.length > 0">
+          <div class="dp-section-title">// Child Batches ({{ b.children.length }})</div>
+          <div class="dp-row child-row"
+            *ngFor="let cid of b.children"
+            (click)="selectNode(cid)"
+          >
+            <span class="dp-label" [style.color]="nodeColor(BATCHES[cid])">{{ cid }}</span>
+            <span class="badge {{ 'badge-' + BATCHES[cid]?.status }}">
+              {{ statusLabel[BATCHES[cid]?.status ?? ''] | uppercase }}
+            </span>
+          </div>
+        </div>
+
+        <!-- lineage path -->
+        <div class="dp-section">
+          <div class="dp-section-title">// Lineage Path</div>
+          <div class="lineage-path">
+            <div *ngFor="let lid of detailLineage; let i = index" class="lineage-row">
+              <span *ngFor="let s of spacer(i)">&#160;&#160;</span>
+              <span *ngIf="i > 0">└─ </span>
+              <span [class.lp-active]="lid === b.id">{{ lid }}</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /dp-body -->
+    </div>
+
+  </div><!-- /layout -->
+
+  <!-- ── STATUS BAR ── -->
+  <div class="statusbar">
+    <div class="sb-item"><div class="sb-dot" style="background:var(--pass)"></div>{{ sbCounts.pass }} PASS</div>
+    <div class="sb-item"><div class="sb-dot" style="background:var(--fail)"></div>{{ sbCounts.fail }} FAIL</div>
+    <div class="sb-item"><div class="sb-dot" style="background:var(--hold)"></div>{{ sbCounts.hold }} HOLD</div>
+    <div class="sb-item"><div class="sb-dot" style="background:var(--pend)"></div>{{ sbCounts.pend }} PENDING</div>
+    <div class="sb-item sb-right">{{ sbCounts.total }} NODES · 4 STAGES · DEPTH: 3</div>
+    <div class="sb-item">CAPA: 1 OPEN</div>
+  </div>
+
+</div><!-- /tree-shell -->

@@ -1,0 +1,269 @@
+<div class="page-shell">
+
+  <!-- ── TOPBAR ── -->
+  <div class="topbar">
+    <div class="logo-block">
+      <img src="assets/caliber-logo.webp" alt="Caliber Traceability Hub" class="logo-img" />
+    </div>
+    <div class="topbar-sep"></div>
+    <div class="topbar-pill">
+      <div class="live-dot"></div>
+      <span>System Active</span>
+    </div>
+    <div class="topbar-sep"></div>
+    <span class="topbar-module-label">Caliber Genealogy</span>
+    <div class="topbar-right">
+      <span class="topbar-clock">{{ clock }}</span>
+      <div class="tb-user">AD</div>
+    </div>
+  </div>
+
+  <!-- ── PAGE CONTENT ── -->
+  <div class="page-area">
+
+    <!-- page header -->
+    <div class="page-header">
+      <div class="page-eyebrow">// Overview</div>
+      <div class="page-headline">Traceability Dashboard</div>
+      <div class="page-sub">Select a module to explore supply chain data, batch genealogy, and compliance records.</div>
+      <div class="page-rule"></div>
+    </div>
+
+    <!-- stats row -->
+    <div class="stat-row">
+      <div class="stat-cell">
+        <div class="stat-label">Total Products</div>
+        <div class="stat-value">{{ stats.products }}</div>
+        <div class="stat-delta pass-delta">↑ +3 this quarter</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Manufacturers</div>
+        <div class="stat-value">{{ stats.manufacturers }}</div>
+        <div class="stat-delta pass-delta">↑ +1 this month</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Active Batches</div>
+        <div class="stat-value">{{ stats.batches }}</div>
+        <div class="stat-delta pass-delta">↑ +18 this week</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Categories</div>
+        <div class="stat-value">{{ stats.categories }}</div>
+        <div class="stat-delta dim-delta">Stable</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">QC Pass Rate</div>
+        <div class="stat-value">{{ stats.passRate }}</div>
+        <div class="stat-delta hold-delta">↓ −0.8% vs last month</div>
+      </div>
+    </div>
+
+    <!-- module cards -->
+    <div class="section-label">// Traceability Modules</div>
+    <div class="cards-grid">
+      <div
+        *ngFor="let card of cards"
+        class="comp-card {{ card.colorClass }}"
+        [class.active]="activePanel === card.id"
+        (click)="openSidebar(card.id)"
+      >
+        <div class="card-top">
+          <div class="card-icon">
+            <i class="pi {{ card.icon }}"></i>
+          </div>
+          <div class="card-title">{{ card.title }}</div>
+          <div class="card-desc">{{ card.description }}</div>
+        </div>
+        <div class="card-bottom">
+          <div class="card-count">
+            <strong>{{ card.count }}</strong> {{ card.countLabel }}
+          </div>
+          <div class="card-arrow">{{ card.arrow }}</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-area -->
+
+</div><!-- /page-shell -->
+
+<!-- ── SIDEBAR (PrimeNG p-sidebar) ── -->
+<p-sidebar
+  [(visible)]="sidebarVisible"
+  position="right"
+  [style]="{ width: '400px', padding: '0' }"
+  [showCloseIcon]="false"
+  (onHide)="closeSidebar()"
+>
+  <!-- sidebar header -->
+  <ng-template pTemplate="header">
+    <div class="sb-header {{ sidebarConfig.bgClass }}">
+      <div class="sb-header-icon">
+        <i class="pi {{ sidebarConfig.icon }}"></i>
+      </div>
+      <div class="sb-header-info">
+        <div class="sb-eyebrow">{{ sidebarConfig.eyebrow }}</div>
+        <div class="sb-title">{{ sidebarConfig.title }}</div>
+      </div>
+      <button class="sb-close" (click)="closeSidebar()">✕</button>
+    </div>
+  </ng-template>
+
+  <!-- sidebar content -->
+  <div class="sb-inner">
+
+    <!-- search (products, manufacturers, categories) -->
+    <div class="sb-search-wrap" *ngIf="activePanel !== 'batches'">
+      <span class="p-input-icon-left w-full">
+        <i class="pi pi-search"></i>
+        <input
+          pInputText
+          class="w-full"
+          placeholder="Search…"
+          [ngModel]="searchQuery"
+          (ngModelChange)="onSearch($event)"
+        />
+      </span>
+    </div>
+
+    <!-- batch filter form -->
+    <div class="batch-filter" *ngIf="showBatchFilter">
+      <div class="filter-section">
+        <div class="filter-label">Product ID</div>
+        <p-autoComplete
+          [(ngModel)]="batchFilter.productCode"
+          [suggestions]="filteredProductSuggestions"
+          (completeMethod)="filterProducts($event)"
+          [dropdown]="true"
+          [forceSelection]="true"
+          placeholder="Type to search products…"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+        ></p-autoComplete>
+      </div>
+      <div class="filter-section">
+        <div class="filter-label">Date Range</div>
+        <div class="filter-grid-2">
+          <div>
+            <div class="filter-sub-label">From</div>
+            <p-calendar [(ngModel)]="batchFilter.startDate" dateFormat="yy-mm-dd" styleClass="w-full"></p-calendar>
+          </div>
+          <div>
+            <div class="filter-sub-label">To</div>
+            <p-calendar [(ngModel)]="batchFilter.endDate" dateFormat="yy-mm-dd" styleClass="w-full"></p-calendar>
+          </div>
+        </div>
+        <div class="filter-label mt-8">Stage Filter</div>
+        <p-dropdown
+          [options]="stageOptions"
+          [(ngModel)]="batchFilter.stage"
+          styleClass="w-full"
+        ></p-dropdown>
+        <button pButton
+          label="APPLY FILTER"
+          class="filter-btn-primary w-full mt-8"
+          (click)="applyBatchFilter()"
+        ></button>
+        <button pButton
+          label="RESET"
+          class="filter-btn-reset w-full mt-4"
+          (click)="resetBatchFilter()"
+        ></button>
+      </div>
+    </div>
+
+    <!-- loading state -->
+    <div class="sb-loading" *ngIf="sidebarLoading || batchLoading">
+      <div class="spinner"></div>
+      <div class="sb-loading-text">LOADING DATA…</div>
+    </div>
+
+    <!-- empty state for batches before search -->
+    <div class="sb-empty"
+      *ngIf="showBatchFilter && !batchLoading && batchResults.length === 0">
+      <div class="sb-empty-icon">◌</div>
+      <div class="sb-empty-text">Select a product and date range,<br>then click Apply Filter</div>
+    </div>
+
+    <!-- batch results -->
+    <div class="sb-body" *ngIf="showBatchFilter && !batchLoading && batchResults.length > 0">
+      <div class="sb-group-title">BATCH RESULTS</div>
+      <cdk-virtual-scroll-viewport [itemSize]="54" class="sb-virtual-list">
+        <div
+          class="sb-item"
+          *cdkVirtualFor="let item of batchResults"
+          (click)="openBatchTree(item.id)"
+          [title]="'Open genealogy tree for ' + item.id"
+        >
+          <div class="bi-strip" [style.background]="item.color"></div>
+          <div class="sb-info">
+            <div class="sb-id">{{ item.id }}</div>
+            <div class="sb-sub">{{ item.name }}</div>
+            <div class="sb-sub2">{{ item.sub }}</div>
+          </div>
+          <div class="badge {{ badgeClass(item.status) }}">{{ item.status | uppercase }}</div>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    </div>
+
+    <!-- grouped list (products / manufacturers / categories) -->
+    <div class="sb-body" *ngIf="!sidebarLoading && !showBatchFilter && sidebarGroups.length > 0">
+      <div class="sb-group-title">
+        {{ sidebarGroups[0].label }}
+        <span class="group-count">{{ sidebarGroups[0].items.length }}</span>
+      </div>
+
+      <!-- manufacturers: avatar style -->
+      <cdk-virtual-scroll-viewport *ngIf="activePanel === 'manufacturers'" [itemSize]="55" class="sb-virtual-list">
+        <div class="mfr-item" *cdkVirtualFor="let item of sidebarGroups[0].items">
+          <div class="mfr-row">
+            <div class="mfr-avatar" [style.background]="item.color">{{ item.abbr }}</div>
+            <div class="mfr-info">
+              <div class="mfr-name">{{ item.name }}</div>
+            </div>
+          </div>
+        </div>
+      </cdk-virtual-scroll-viewport>
+
+      <!-- products & categories: standard item -->
+      <cdk-virtual-scroll-viewport *ngIf="activePanel !== 'manufacturers'" [itemSize]="32" class="sb-virtual-list">
+        <div class="sb-item" *cdkVirtualFor="let item of sidebarGroups[0].items">
+          <div class="sb-dot" [style.background]="item.color ?? 'var(--accent)'"></div>
+          <div class="sb-info">
+            <div class="sb-id">{{ item.id }}</div>
+            <div class="sb-sub" *ngIf="item.name !== item.id">{{ item.name }}</div>
+            <div class="sb-sub2" *ngIf="item.sub">{{ item.sub }}</div>
+          </div>
+          <div class="badge {{ badgeClass(item.status ?? '') }}" *ngIf="item.status">
+            {{ item.status }}
+          </div>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    </div>
+
+    <!-- error state (API unreachable) -->
+    <div class="sb-empty" *ngIf="!sidebarLoading && !showBatchFilter && sidebarError">
+      <div class="sb-empty-icon" style="color:var(--fail)">✕</div>
+      <div class="sb-empty-text" style="color:var(--fail)">
+        API unreachable<br>
+        <span style="font-size:11px;color:var(--text-dim)">Check backend is running on port 3002</span>
+      </div>
+      <button pButton label="RETRY" class="p-button-outlined p-button-sm mt-8" (click)="retrySidebar()"></button>
+    </div>
+
+    <!-- empty state (no results) -->
+    <div class="sb-empty"
+      *ngIf="!sidebarLoading && !showBatchFilter && !sidebarError && sidebarGroups.length === 0">
+      <div class="sb-empty-icon">◌</div>
+      <div class="sb-empty-text">No records match your search</div>
+    </div>
+
+    <!-- footer -->
+    <div class="sb-footer">
+      <span>{{ sidebarFooterLabel }}</span>
+      <span class="sb-count">{{ sidebarFooterCount }}</span>
+    </div>
+
+  </div><!-- /sb-inner -->
+
+</p-sidebar>

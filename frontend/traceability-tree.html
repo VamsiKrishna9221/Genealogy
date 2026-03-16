@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batch Genealogy Tree — CALIBER</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #ffffff;
+  --panel: #f6f8fa;
+  --surface: #ffffff;
+  --surface2: #f2f4f6;
+  --border: #e1e6ea;
+  --border2: #e6edf2;
+  --accent: #0037D3;
+  --accent-dim: rgba(0,55,211,0.08);
+  --fg-color: #0b8043;
+  --fg-dim: rgba(11,128,67,0.06);
+  --sf-color: #ff8f00;
+  --sf-dim: rgba(255,143,0,0.06);
+  --pm-color: #6a1b9a;
+  --pm-dim: rgba(106,27,154,0.06);
+  --rm-color: #d32f2f;
+  --rm-dim: rgba(211,47,47,0.06);
+  --pass: #0b8043;
+  --fail: #d32f2f;
+  --hold: #DEA700;
+  --pend: #1e88e5;
+  --text: #263238;
+  --text-bright: #0a0a0a;
+  --text-dim: #607d8b;
+  --mono: 'Open Sans', sans-serif;
+  --sans: 'Open Sans', sans-serif;
+  --cond: 'Open Sans', sans-serif;
+  --primary-color: #0037D3;
+  --secondary-color: #DEA700;
+  --node-w: 210px;
+  --node-gap-x: 60px;
+  --node-gap-y: 16px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  flex-shrink: 0;
+  height: 52px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 24px;
+  z-index: 100;
+}
+.logo {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.logo span { color: var(--text-dim); }
+
+.logo img { height: 28px; width: auto; display: block; }
+.topbar-sep { width: 1px; height: 24px; background: var(--border); }
+.batch-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  padding: 5px 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.batch-pill .dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--fg-color);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+.topbar-actions { margin-left: auto; display: flex; gap: 8px; }
+.tb-btn {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--text-dim);
+  padding: 6px 14px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.15s;
+}
+.tb-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+/* ── LAYOUT ── */
+.layout { display: flex; flex: 1; overflow: hidden; }
+
+/* ── LEFT PANEL ── */
+.left-panel {
+  width: 280px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.panel-title {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  padding: 7px 10px;
+  gap: 8px;
+}
+.search-box input {
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  width: 100%;
+}
+.search-box input::placeholder { color: var(--text-dim); }
+.search-icon { color: var(--text-dim); font-size: 11px; }
+
+/* Legend */
+.legend { padding: 12px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer; padding: 3px 4px; transition: background 0.1s; }
+.legend-row:hover { background: var(--surface); }
+.legend-row:last-child { margin-bottom: 0; }
+.legend-dot { width: 10px; height: 10px; flex-shrink: 0; }
+.legend-label { font-family: var(--mono); font-size: 10px; color: var(--text-dim); flex: 1; letter-spacing: 1px; }
+.legend-count { font-family: var(--mono); font-size: 10px; }
+
+/* Batch list */
+.batch-list { flex: 1; overflow-y: auto; }
+.batch-list::-webkit-scrollbar { width: 4px; }
+.batch-list::-webkit-scrollbar-track { background: transparent; }
+.batch-list::-webkit-scrollbar-thumb { background: var(--border2); }
+.batch-group-title {
+  padding: 8px 16px 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.batch-item {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: background 0.1s;
+}
+.batch-item:hover { background: var(--surface); }
+.batch-item.active { background: var(--accent-dim); border-left: 2px solid var(--accent); }
+.bi-strip { width: 3px; height: 32px; flex-shrink: 0; border-radius: 1px; }
+.bi-info { flex: 1; min-width: 0; }
+.bi-id { font-family: var(--mono); font-size: 10px; color: var(--text); }
+.bi-name { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.bi-status { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── CANVAS AREA ── */
+.canvas-area {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  background: var(--bg);
+}
+.canvas-area::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(79,195,247,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,195,247,0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+}
+
+.canvas-scroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  position: relative;
+}
+.canvas-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.canvas-scroll::-webkit-scrollbar-track { background: transparent; }
+.canvas-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+.tree-canvas {
+  position: relative;
+  min-width: 1200px;
+  padding: 40px 60px 80px;
+}
+
+/* ── SVG CONNECTORS ── */
+.connectors-svg {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* ── NODES ── */
+.tree-col {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: var(--node-gap-y);
+}
+.node {
+  width: var(--node-w);
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  position: relative;
+  cursor: pointer;
+  transition: all 0.18s;
+  animation: nodeIn 0.4s ease both;
+}
+@keyframes nodeIn {
+  from { opacity:0; transform: translateY(8px) scale(0.97); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+.node:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 20px rgba(79,195,247,0.08); z-index: 10; }
+.node.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 8px 32px rgba(79,195,247,0.15); z-index: 20; }
+.node.dimmed { opacity: 0.25; }
+
+.node-stripe { height: 3px; width: 100%; }
+.node-body { padding: 10px 12px; }
+.node-stage {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.node-id { font-family: var(--mono); font-size: 10px; color: var(--text-dim); margin-bottom: 4px; }
+.node-name { font-family: var(--cond); font-size: 13px; font-weight: 600; color: var(--text-bright); line-height: 1.2; margin-bottom: 8px; }
+.node-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+.meta-chip {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 2px 6px;
+  border: 1px solid var(--border2);
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+.node-footer {
+  border-top: 1px solid var(--border);
+  padding: 7px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.node-qty { font-family: var(--mono); font-size: 10px; color: var(--text-dim); }
+.status-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 2px 7px;
+  text-transform: uppercase;
+}
+.status-badge.pass { background: rgba(0,230,118,0.1); color: var(--pass); }
+.status-badge.fail { background: rgba(255,82,82,0.12); color: var(--fail); }
+.status-badge.hold { background: rgba(255,171,64,0.1); color: var(--hold); }
+.status-badge.pend { background: rgba(79,195,247,0.1); color: var(--pend); }
+
+/* expand toggle */
+.node-expand {
+  position: absolute;
+  right: -14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px; height: 20px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  transition: all 0.15s;
+}
+.node-expand:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+/* ── DETAIL PANEL ── */
+.detail-panel {
+  width: 300px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width 0.3s;
+}
+.detail-panel.hidden { width: 0; border: none; }
+.dp-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dp-title { font-family: var(--mono); font-size: 9px; letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; }
+.dp-close { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px; }
+.dp-close:hover { color: var(--text); }
+.dp-body { flex: 1; overflow-y: auto; padding: 16px; }
+.dp-body::-webkit-scrollbar { width: 3px; }
+.dp-body::-webkit-scrollbar-thumb { background: var(--border2); }
+.dp-section { margin-bottom: 20px; }
+.dp-section-title {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.dp-row { display: flex; justify-content: space-between; margin-bottom: 7px; align-items: flex-start; }
+.dp-label { font-family: var(--mono); font-size: 10px; color: var(--text-dim); }
+.dp-value { font-family: var(--mono); font-size: 10px; color: var(--text-bright); text-align: right; max-width: 160px; word-break: break-all; }
+.dp-value.pass { color: var(--pass); }
+.dp-value.fail { color: var(--fail); }
+.dp-value.hold { color: var(--hold); }
+.dp-value.link { color: var(--accent); cursor: pointer; }
+.dp-value.link:hover { text-decoration: underline; }
+.dp-big-id {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-bright);
+  margin-bottom: 4px;
+}
+.dp-big-name {
+  font-family: var(--cond);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-bright);
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+.dp-stage-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  padding: 3px 8px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+/* QC Bar */
+.qc-bar-wrap { margin-bottom: 6px; }
+.qc-bar-label { display: flex; justify-content: space-between; margin-bottom: 3px; font-family: var(--mono); font-size: 10px; }
+.qc-bar-label span:first-child { color: var(--text-dim); }
+.qc-track { height: 4px; background: var(--border2); position: relative; }
+.qc-fill { height: 100%; transition: width 0.6s ease; }
+
+/* Lineage path */
+.lineage-path {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  padding: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--text-dim);
+}
+.lineage-path .lp-active { color: var(--accent); }
+
+/* ── ZOOM CONTROLS ── */
+.zoom-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 50;
+}
+.zoom-btn {
+  width: 32px; height: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--text-dim);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  font-family: var(--mono);
+  transition: all 0.1s;
+}
+.zoom-btn:hover { border-color: var(--accent); color: var(--accent); }
+.zoom-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-dim);
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+/* ── STATUS BAR ── */
+.statusbar {
+  flex-shrink: 0;
+  height: 26px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 20px;
+}
+.sb-item { font-family: var(--mono); font-size: 9px; color: var(--text-dim); letter-spacing: 1px; display: flex; align-items: center; gap: 5px; }
+.sb-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+/* Tooltip */
+.tooltip {
+  position: fixed;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text);
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.1s;
+  max-width: 200px;
+  line-height: 1.6;
+}
+.tooltip.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo"><img src="file:///C:/Users/vamsi.yd/Downloads/caliber-logo-100px.png" alt="CALIBER logo"></div>
+  <div class="topbar-sep"></div>
+  <div class="batch-pill">
+    <div class="dot"></div>
+    <span>FG-2024-00441 · Amoxicillin 500mg Tab · Batch Genealogy</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="tb-btn active" onclick="setView('tree')">TREE VIEW</button>
+    <button class="tb-btn" onclick="setView('flat')">FLAT LIST</button>
+    <button class="tb-btn" onclick="expandAll()">EXPAND ALL</button>
+    <button class="tb-btn" onclick="collapseAll()">COLLAPSE</button>
+    <button class="tb-btn" onclick="exportTree()">EXPORT</button>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="panel-header">
+      <div class="panel-title">// Batch Index</div>
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input type="text" placeholder="Search batch ID or material..." oninput="filterBatches(this.value)">
+      </div>
+    </div>
+    <div class="legend">
+      <div class="legend-row" onclick="filterByStage('FG')">
+        <div class="legend-dot" style="background:var(--fg-color)"></div>
+        <div class="legend-label">FINISHED GOOD</div>
+        <div class="legend-count" style="color:var(--fg-color)">1</div>
+      </div>
+      <div class="legend-row" onclick="filterByStage('SF')">
+        <div class="legend-dot" style="background:var(--sf-color)"></div>
+        <div class="legend-label">SEMIFINISHED</div>
+        <div class="legend-count" style="color:var(--sf-color)">2</div>
+      </div>
+      <div class="legend-row" onclick="filterByStage('PM')">
+        <div class="legend-dot" style="background:var(--pm-color)"></div>
+        <div class="legend-label">PACK MATERIAL</div>
+        <div class="legend-count" style="color:var(--pm-color)">4</div>
+      </div>
+      <div class="legend-row" onclick="filterByStage('RM')">
+        <div class="legend-dot" style="background:var(--rm-color)"></div>
+        <div class="legend-label">RAW MATERIAL</div>
+        <div class="legend-count" style="color:var(--rm-color)">6</div>
+      </div>
+    </div>
+    <div class="batch-list" id="batchList"></div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-area">
+    <div class="canvas-scroll" id="canvasScroll">
+      <div class="tree-canvas" id="treeCanvas">
+        <svg class="connectors-svg" id="connectorsSvg"></svg>
+        <!-- nodes injected by JS -->
+      </div>
+    </div>
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="zoom(0.1)">+</button>
+      <div class="zoom-label" id="zoomLabel">100%</div>
+      <button class="zoom-btn" onclick="zoom(-0.1)">−</button>
+      <button class="zoom-btn" onclick="resetZoom()" style="font-size:11px;">⊙</button>
+    </div>
+  </div>
+
+  <!-- DETAIL PANEL -->
+  <div class="detail-panel" id="detailPanel">
+    <div class="dp-header">
+      <div class="dp-title">// Node Detail</div>
+      <button class="dp-close" onclick="closeDetail()">×</button>
+    </div>
+    <div class="dp-body" id="detailBody">
+      <div style="color:var(--text-dim);font-family:var(--mono);font-size:11px;text-align:center;margin-top:40px;">
+        Select a node to inspect
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="sb-item"><div class="sb-dot" style="background:var(--pass)"></div>9 PASS</div>
+  <div class="sb-item"><div class="sb-dot" style="background:var(--fail)"></div>1 FAIL</div>
+  <div class="sb-item"><div class="sb-dot" style="background:var(--hold)"></div>2 HOLD</div>
+  <div class="sb-item"><div class="sb-dot" style="background:var(--pend)"></div>1 PENDING</div>
+  <div class="sb-item" style="margin-left:auto">13 NODES · 4 STAGES · DEPTH: 3</div>
+  <div class="sb-item">CAPA: 1 OPEN</div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const BATCHES = {
+  'FG-00441': {
+    id: 'FG-00441', name: 'Amoxicillin 500mg Tab', stage: 'FG',
+    qty: '850 kg', status: 'pass', supplier: 'Internal MFG', exp: '2026-03-15',
+    lot: 'LOT-2024-MFG-0441', site: 'Plant A — Line 3',
+    qc: { moisture: 92, assay: 98, dissolution: 95, hardness: 89 },
+    coa: 'COA-FG-00441.pdf',
+    children: ['SF-00122', 'SF-00189', 'PM-00099']
+  },
+  'SF-00122': {
+    id: 'SF-00122', name: 'Granule Blend Alpha', stage: 'SF',
+    qty: '420 kg', status: 'pass', supplier: 'Internal', exp: '2025-11-30',
+    lot: 'LOT-2024-GRN-0122', site: 'Plant A — Granulation',
+    qc: { moisture: 88, particle: 94, blend: 96, flow: 91 },
+    coa: 'COA-SF-00122.pdf',
+    children: ['RM-00031', 'RM-00044', 'RM-00051']
+  },
+  'SF-00189': {
+    id: 'SF-00189', name: 'Coating Solution Beta', stage: 'SF',
+    qty: '180 kg', status: 'hold', supplier: 'Internal', exp: '2025-09-01',
+    lot: 'LOT-2024-CTG-0189', site: 'Plant A — Coating',
+    qc: { viscosity: 72, solids: 85, adhesion: 68, coverage: 79 },
+    coa: 'PENDING — QC IN PROGRESS',
+    children: ['RM-00067', 'RM-00082']
+  },
+  'PM-00099': {
+    id: 'PM-00099', name: 'Carton + Insert Assembly', stage: 'PM',
+    qty: '850 pcs', status: 'pass', supplier: 'PackCo Ltd', exp: '2028-12-31',
+    lot: 'LOT-PKG-2024-0099', site: 'Warehouse B',
+    qc: { print: 100, dims: 98, barrier: 97, label: 100 },
+    coa: 'COA-PM-00099.pdf',
+    children: ['PM-00088', 'PM-00091']
+  },
+  'RM-00031': {
+    id: 'RM-00031', name: 'Amoxicillin Trihydrate API', stage: 'RM',
+    qty: '200 kg', status: 'pass', supplier: 'PharmaChem AG', exp: '2025-06-01',
+    lot: 'PC-2024-API-0031', site: 'Supplier Warehouse',
+    qc: { purity: 99, moisture: 95, particle: 92, micro: 100 },
+    coa: 'COA-RM-00031.pdf', children: []
+  },
+  'RM-00044': {
+    id: 'RM-00044', name: 'MCC PH-102 Excipient', stage: 'RM',
+    qty: '120 kg', status: 'pass', supplier: 'ExciCorp', exp: '2026-01-10',
+    lot: 'EC-2024-MCC-0044', site: 'Supplier Warehouse',
+    qc: { moisture: 97, purity: 98, flow: 93, compressibility: 91 },
+    coa: 'COA-RM-00044.pdf', children: []
+  },
+  'RM-00051': {
+    id: 'RM-00051', name: 'Croscarmellose Sodium', stage: 'RM',
+    qty: '100 kg', status: 'fail', supplier: 'ChemBase Ltd', exp: '2024-08-22',
+    lot: 'CB-2024-CCS-0051', site: 'QUARANTINE — Bay 7',
+    qc: { moisture: 31, purity: 88, swelling: 72, particle: 85 },
+    coa: 'FAILED — CAPA-2024-00089', children: [], capa: 'CAPA-2024-00089'
+  },
+  'RM-00067': {
+    id: 'RM-00067', name: 'Opadry White OY-S-28876', stage: 'RM',
+    qty: '90 kg', status: 'pass', supplier: 'ColorMatrix', exp: '2026-04-30',
+    lot: 'CM-2024-OPW-0067', site: 'Cold Store C',
+    qc: { viscosity: 95, solids: 96, color: 100, adhesion: 94 },
+    coa: 'COA-RM-00067.pdf', children: []
+  },
+  'RM-00082': {
+    id: 'RM-00082', name: 'Purified Water USP', stage: 'RM',
+    qty: '90 L', status: 'pend', supplier: 'Internal WFI', exp: '2024-10-01',
+    lot: 'WFI-2024-0082', site: 'WFI Loop — Plant A',
+    qc: { toc: 88, conductivity: 90, endotoxin: 85, micro: 0 },
+    coa: 'IN TESTING', children: []
+  },
+  'PM-00012': {
+    id: 'PM-00012', name: 'HDPE Bottle 250ml', stage: 'PM',
+    qty: '5000 pcs', status: 'pass', supplier: 'PlastiPack', exp: '2027-01-01',
+    lot: 'PP-2024-HDL-0012', site: 'Warehouse B',
+    qc: { dims: 99, weight: 98, torque: 97, barrier: 99 },
+    coa: 'COA-PM-00012.pdf', children: []
+  },
+  'PM-00088': {
+    id: 'PM-00088', name: 'Folding Carton 60×40mm', stage: 'PM',
+    qty: '850 pcs', status: 'pass', supplier: 'BoxCraft', exp: '2028-12-31',
+    lot: 'BC-2024-CTN-0088', site: 'Warehouse B',
+    qc: { print: 100, dims: 99, score: 97, glue: 98 },
+    coa: 'COA-PM-00088.pdf', children: []
+  },
+  'PM-00091': {
+    id: 'PM-00091', name: 'Package Insert Leaflet', stage: 'PM',
+    qty: '850 pcs', status: 'pass', supplier: 'PrintPro', exp: '2028-12-31',
+    lot: 'PRN-2024-PIL-0091', site: 'Warehouse B',
+    qc: { content: 100, print: 99, paper: 98, dims: 100 },
+    coa: 'COA-PM-00091.pdf', children: []
+  }
+};
+
+const STAGE_COLORS = { FG: '#00e676', SF: '#ffab40', PM: '#b39ddb', RM: '#ef9a9a' };
+const STATUS_WORDS = { pass: 'PASS', fail: 'FAIL', hold: 'HOLD', pend: 'PEND' };
+
+// ── TREE LAYOUT ───────────────────────────────────────────────────────────────
+// Column definitions (x positions), row positions computed dynamically
+const COL_X = { FG: 60, SF: 320, PM: 320, RM: 580, PM2: 580 };
+
+// Define visual columns
+const COLUMNS = [
+  { label: 'FINISHED GOOD', x: 60, ids: ['FG-00441'] },
+  { label: 'SEMIFINISHED / PACK L1', x: 330, ids: ['SF-00122', 'SF-00189', 'PM-00099'] },
+  { label: 'RAW MATERIALS / PACK L2', x: 600, ids: ['RM-00031', 'RM-00044', 'RM-00051', 'RM-00067', 'RM-00082', 'PM-00088', 'PM-00091'] }
+];
+
+const NODE_H = 116; // node height
+const NODE_W = 210;
+const GAP_Y = 14;
+const GAP_X = 60;
+
+let nodePositions = {};
+let currentScale = 1;
+let selectedNode = null;
+let expandedState = {}; // which parent nodes are collapsed
+let allExpanded = true;
+
+function computePositions() {
+  nodePositions = {};
+  COLUMNS.forEach(col => {
+    col.ids.forEach((id, i) => {
+      const y = 40 + i * (NODE_H + GAP_Y);
+      nodePositions[id] = { x: col.x, y, col: col.label };
+    });
+  });
+}
+
+// ── RENDER TREE ───────────────────────────────────────────────────────────────
+function renderTree() {
+  computePositions();
+  const canvas = document.getElementById('treeCanvas');
+  const svg = document.getElementById('connectorsSvg');
+
+  // Remove existing nodes (keep svg)
+  Array.from(canvas.children).forEach(c => { if (c !== svg) c.remove(); });
+  svg.innerHTML = '';
+
+  // Column headers
+  COLUMNS.forEach(col => {
+    const hdr = document.createElement('div');
+    hdr.style.cssText = `position:absolute;left:${col.x}px;top:8px;width:${NODE_W}px;text-align:center;font-family:'Open Sans',sans-serif;font-size:9px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;`;
+    hdr.textContent = col.label;
+    canvas.appendChild(hdr);
+  });
+
+  // Nodes
+  let maxBottom = 200;
+  Object.entries(BATCHES).forEach(([id, b]) => {
+    const pos = nodePositions[id];
+    if (!pos) return;
+    const el = createNodeEl(b, pos);
+    canvas.appendChild(el);
+    maxBottom = Math.max(maxBottom, pos.y + NODE_H + 80);
+  });
+
+  // Set canvas height
+  canvas.style.minHeight = maxBottom + 'px';
+  canvas.style.minWidth = (600 + NODE_W + 100) + 'px';
+
+  // SVG connectors
+  drawConnectors(svg);
+
+  // Populate batch list
+  renderBatchList();
+}
+
+function createNodeEl(b, pos) {
+  const col = STAGE_COLORS[b.stage];
+  const div = document.createElement('div');
+  div.className = 'node';
+  div.id = 'node-' + b.id;
+  div.dataset.id = b.id;
+  div.dataset.stage = b.stage;
+  div.style.cssText = `left:${pos.x}px;top:${pos.y}px;animation-delay:${Math.random()*0.3}s`;
+
+  const qcVals = Object.values(b.qc);
+  const avgQC = Math.round(qcVals.reduce((a,c)=>a+c,0)/qcVals.length);
+
+  div.innerHTML = `
+    <div class="node-stripe" style="background:${col}"></div>
+    <div class="node-body">
+      <div class="node-stage" style="color:${col}">${b.stage} · ${getStageName(b.stage)}</div>
+      <div class="node-id">${b.id}</div>
+      <div class="node-name">${b.name}</div>
+      <div class="node-meta">
+        <div class="meta-chip" style="border-color:${col}20;color:${col}99">QC ${avgQC}%</div>
+        ${b.capa ? `<div class="meta-chip" style="border-color:rgba(255,82,82,0.3);color:var(--fail)">⚠ CAPA</div>` : ''}
+        <div class="meta-chip">${b.supplier.split(' ')[0]}</div>
+      </div>
+    </div>
+    <div class="node-footer">
+      <div class="node-qty">${b.qty}</div>
+      <div class="status-badge ${b.status}">${STATUS_WORDS[b.status]}</div>
+    </div>
+  `;
+
+  div.addEventListener('click', () => selectNode(b.id));
+  div.addEventListener('mouseenter', (e) => showTooltip(e, b));
+  div.addEventListener('mousemove', (e) => moveTooltip(e));
+  div.addEventListener('mouseleave', hideTooltip);
+
+  return div;
+}
+
+function getStageName(s) {
+  return {FG:'Finished Good',SF:'Semifinished',PM:'Pack Material',RM:'Raw Material'}[s];
+}
+
+// ── CONNECTORS ────────────────────────────────────────────────────────────────
+function drawConnectors(svg) {
+  Object.entries(BATCHES).forEach(([pid, parent]) => {
+    const pp = nodePositions[pid];
+    if (!pp || !parent.children.length) return;
+    parent.children.forEach(cid => {
+      const cp = nodePositions[cid];
+      if (!cp) return;
+      const x1 = pp.x + NODE_W;
+      const y1 = pp.y + NODE_H / 2;
+      const x2 = cp.x;
+      const y2 = cp.y + NODE_H / 2;
+      const mx = (x1 + x2) / 2;
+      const child = BATCHES[cid];
+      const col = child.status === 'fail' ? '#ff5252' :
+                  child.status === 'hold' ? '#ffab40' :
+                  child.status === 'pend' ? '#4fc3f7' :
+                  STAGE_COLORS[child.stage];
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('fill','none');
+      path.setAttribute('stroke', col);
+      path.setAttribute('stroke-width', child.status==='fail'?'2':'1.5');
+      path.setAttribute('stroke-opacity', child.status==='fail'?'0.7':'0.3');
+      path.setAttribute('stroke-dasharray', child.status==='fail'?'4 3':
+                                             child.status==='pend'?'3 3':'none');
+      path.setAttribute('data-from', pid);
+      path.setAttribute('data-to', cid);
+
+      // Animated flow dot on pass paths
+      if (child.status === 'pass') {
+        const anim = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        anim.setAttribute('r','3');
+        anim.setAttribute('fill', col);
+        anim.setAttribute('opacity','0.8');
+        const animEl = document.createElementNS('http://www.w3.org/2000/svg','animateMotion');
+        animEl.setAttribute('dur', (1.5 + Math.random()).toFixed(1)+'s');
+        animEl.setAttribute('repeatCount','indefinite');
+        const mp = document.createElementNS('http://www.w3.org/2000/svg','mpath');
+        mp.setAttributeNS('http://www.w3.org/1999/xlink','href','#dummy');
+        // inline path for animateMotion
+        animEl.setAttribute('path', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+        anim.appendChild(animEl);
+        svg.appendChild(anim);
+      }
+      svg.appendChild(path);
+    });
+  });
+}
+
+// ── SELECT NODE ───────────────────────────────────────────────────────────────
+function selectNode(id) {
+  selectedNode = id;
+  // dim/highlight
+  document.querySelectorAll('.node').forEach(n => {
+    n.classList.remove('selected','dimmed');
+    n.classList.add('dimmed');
+  });
+  const b = BATCHES[id];
+  const related = new Set([id, ...(b.children||[])]);
+  // find parents
+  Object.entries(BATCHES).forEach(([pid,p]) => {
+    if (p.children && p.children.includes(id)) related.add(pid);
+  });
+  related.forEach(rid => {
+    const el = document.getElementById('node-'+rid);
+    if (el) { el.classList.remove('dimmed'); if (rid===id) el.classList.add('selected'); }
+  });
+
+  // highlight connectors
+  document.querySelectorAll('[data-from],[data-to]').forEach(p => {
+    const from = p.getAttribute('data-from');
+    const to = p.getAttribute('data-to');
+    if (related.has(from) && related.has(to)) {
+      p.setAttribute('stroke-opacity','0.9');
+      p.setAttribute('stroke-width','2');
+    } else {
+      p.setAttribute('stroke-opacity','0.08');
+    }
+  });
+
+  renderDetail(id);
+
+  // highlight in list
+  document.querySelectorAll('.batch-item').forEach(i => {
+    i.classList.toggle('active', i.dataset.id === id);
+  });
+}
+
+function clearSelection() {
+  selectedNode = null;
+  document.querySelectorAll('.node').forEach(n => n.classList.remove('selected','dimmed'));
+  document.querySelectorAll('[data-from]').forEach(p => {
+    p.setAttribute('stroke-opacity', p.getAttribute('stroke-width')==='2' ? '0.7' : '0.3');
+    p.setAttribute('stroke-width','1.5');
+  });
+}
+
+// ── DETAIL PANEL ──────────────────────────────────────────────────────────────
+function renderDetail(id) {
+  const b = BATCHES[id];
+  const col = STAGE_COLORS[b.stage];
+  const qcEntries = Object.entries(b.qc);
+
+  // Build lineage path
+  let lineage = [];
+  let cur = id;
+  while (cur) {
+    lineage.unshift(cur);
+    const parent = Object.entries(BATCHES).find(([,p]) => p.children && p.children.includes(cur));
+    cur = parent ? parent[0] : null;
+  }
+
+  const panel = document.getElementById('detailPanel');
+  panel.classList.remove('hidden');
+
+  document.getElementById('detailBody').innerHTML = `
+    <div class="dp-section">
+      <div class="dp-stage-badge" style="background:${col}18;color:${col};border:1px solid ${col}40">${b.stage} · ${getStageName(b.stage)}</div>
+      <div class="dp-big-id">${b.id}</div>
+      <div class="dp-big-name">${b.name}</div>
+      <div class="dp-row"><div class="dp-label">Status</div><div class="dp-value ${b.status}">${STATUS_WORDS[b.status]}</div></div>
+      <div class="dp-row"><div class="dp-label">Quantity</div><div class="dp-value">${b.qty}</div></div>
+      <div class="dp-row"><div class="dp-label">Lot Number</div><div class="dp-value">${b.lot}</div></div>
+      <div class="dp-row"><div class="dp-label">Expiry</div><div class="dp-value" style="${b.status==='fail'?'color:var(--fail)':''}">${b.exp}</div></div>
+      <div class="dp-row"><div class="dp-label">Supplier</div><div class="dp-value">${b.supplier}</div></div>
+      <div class="dp-row"><div class="dp-label">Location</div><div class="dp-value">${b.site}</div></div>
+      <div class="dp-row"><div class="dp-label">COA</div><div class="dp-value link">${b.coa}</div></div>
+      ${b.capa ? `<div class="dp-row"><div class="dp-label">CAPA</div><div class="dp-value fail link">${b.capa}</div></div>` : ''}
+    </div>
+
+    <div class="dp-section">
+      <div class="dp-section-title">// QC Test Results</div>
+      ${qcEntries.map(([k,v]) => `
+        <div class="qc-bar-wrap">
+          <div class="qc-bar-label"><span>${k.toUpperCase()}</span><span style="color:${v<75?'var(--fail)':v<88?'var(--hold)':'var(--pass)'}">${v}%</span></div>
+          <div class="qc-track"><div class="qc-fill" style="width:${v}%;background:${v<75?'var(--fail)':v<88?'var(--hold)':'var(--pass)'}"></div></div>
+        </div>
+      `).join('')}
+    </div>
+
+    ${b.children && b.children.length ? `
+    <div class="dp-section">
+      <div class="dp-section-title">// Child Batches (${b.children.length})</div>
+      ${b.children.map(cid => {
+        const c = BATCHES[cid];
+        return c ? `<div class="dp-row" style="cursor:pointer" onclick="selectNode('${cid}')">
+          <div class="dp-label" style="color:${STAGE_COLORS[c.stage]}">${cid}</div>
+          <div class="dp-value ${c.status}">${STATUS_WORDS[c.status]}</div>
+        </div>` : '';
+      }).join('')}
+    </div>` : ''}
+
+    <div class="dp-section">
+      <div class="dp-section-title">// Lineage Path</div>
+      <div class="lineage-path">
+        ${lineage.map((lid,i) => `<div style="${lid===id?'':''}">
+          ${'&nbsp;'.repeat(i*2)}${i>0?'└─ ':''}
+          <span class="${lid===id?'lp-active':''}">${lid}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function closeDetail() {
+  document.getElementById('detailPanel').classList.add('hidden');
+  clearSelection();
+}
+
+// ── BATCH LIST ────────────────────────────────────────────────────────────────
+function renderBatchList(filter='') {
+  const container = document.getElementById('batchList');
+  container.innerHTML = '';
+  const groups = {FG:[],SF:[],PM:[],RM:[]};
+  Object.values(BATCHES).forEach(b => {
+    if (!filter || b.id.toLowerCase().includes(filter.toLowerCase()) || b.name.toLowerCase().includes(filter.toLowerCase())) {
+      groups[b.stage].push(b);
+    }
+  });
+  ['FG','SF','PM','RM'].forEach(stage => {
+    if (!groups[stage].length) return;
+    const gt = document.createElement('div');
+    gt.className = 'batch-group-title';
+    gt.textContent = getStageName(stage);
+    container.appendChild(gt);
+    groups[stage].forEach(b => {
+      const item = document.createElement('div');
+      item.className = 'batch-item' + (b.id === selectedNode ? ' active' : '');
+      item.dataset.id = b.id;
+      item.innerHTML = `
+        <div class="bi-strip" style="background:${STAGE_COLORS[b.stage]}"></div>
+        <div class="bi-info">
+          <div class="bi-id">${b.id}</div>
+          <div class="bi-name">${b.name}</div>
+        </div>
+        <div class="bi-status" style="background:${
+          b.status==='pass'?'var(--pass)':b.status==='fail'?'var(--fail)':b.status==='hold'?'var(--hold)':'var(--pend)'}"></div>
+      `;
+      item.addEventListener('click', () => {
+        selectNode(b.id);
+        scrollToNode(b.id);
+      });
+      container.appendChild(item);
+    });
+  });
+}
+
+function scrollToNode(id) {
+  const pos = nodePositions[id];
+  if (!pos) return;
+  const scroll = document.getElementById('canvasScroll');
+  scroll.scrollTo({
+    left: pos.x - 100,
+    top: pos.y - 80,
+    behavior: 'smooth'
+  });
+}
+
+// ── TOOLTIP ───────────────────────────────────────────────────────────────────
+function showTooltip(e, b) {
+  const t = document.getElementById('tooltip');
+  const avgQC = Math.round(Object.values(b.qc).reduce((a,c)=>a+c,0)/Object.values(b.qc).length);
+  t.innerHTML = `<strong style="color:var(--text-bright)">${b.id}</strong><br>${b.name}<br>Supplier: ${b.supplier}<br>QC Avg: ${avgQC}% · ${STATUS_WORDS[b.status]}`;
+  t.classList.add('show');
+  moveTooltip(e);
+}
+function moveTooltip(e) {
+  const t = document.getElementById('tooltip');
+  t.style.left = (e.clientX + 14) + 'px';
+  t.style.top = (e.clientY - 10) + 'px';
+}
+function hideTooltip() { document.getElementById('tooltip').classList.remove('show'); }
+
+// ── ZOOM ──────────────────────────────────────────────────────────────────────
+function zoom(delta) {
+  currentScale = Math.min(1.5, Math.max(0.4, currentScale + delta));
+  applyZoom();
+}
+function resetZoom() { currentScale = 1; applyZoom(); }
+function applyZoom() {
+  document.getElementById('treeCanvas').style.transform = `scale(${currentScale})`;
+  document.getElementById('treeCanvas').style.transformOrigin = 'top left';
+  document.getElementById('zoomLabel').textContent = Math.round(currentScale*100)+'%';
+}
+
+// ── CONTROLS ──────────────────────────────────────────────────────────────────
+function expandAll() { allExpanded = true; renderTree(); }
+function collapseAll() { allExpanded = false; renderTree(); }
+function filterBatches(v) { renderBatchList(v); }
+function filterByStage(s) { renderBatchList(s); }
+function setView(v) {
+  document.querySelectorAll('.tb-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+function exportTree() {
+  const data = JSON.stringify(BATCHES, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'genealogy-FG-00441.json'; a.click();
+}
+
+// Click canvas background to deselect
+document.getElementById('canvasScroll').addEventListener('click', e => {
+  if (e.target.id === 'canvasScroll' || e.target.id === 'treeCanvas') closeDetail();
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderTree();
+</script>
+</body>
+</html>
