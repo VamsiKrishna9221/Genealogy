@@ -29,32 +29,34 @@
       <div class="page-rule"></div>
     </div>
 
-    <!-- stats row -->
-    <div class="stat-row">
-      <div class="stat-cell">
-        <div class="stat-label">Total Products</div>
-        <div class="stat-value">{{ stats.products }}</div>
-        <div class="stat-delta pass-delta">↑ +3 this quarter</div>
-      </div>
-      <div class="stat-cell">
-        <div class="stat-label">Manufacturers</div>
-        <div class="stat-value">{{ stats.manufacturers }}</div>
-        <div class="stat-delta pass-delta">↑ +1 this month</div>
-      </div>
-      <div class="stat-cell">
-        <div class="stat-label">Active Batches</div>
-        <div class="stat-value">{{ stats.batches }}</div>
-        <div class="stat-delta pass-delta">↑ +18 this week</div>
-      </div>
-      <div class="stat-cell">
-        <div class="stat-label">Categories</div>
-        <div class="stat-value">{{ stats.categories }}</div>
-        <div class="stat-delta dim-delta">Stable</div>
-      </div>
-      <div class="stat-cell">
-        <div class="stat-label">QC Pass Rate</div>
-        <div class="stat-value">{{ stats.passRate }}</div>
-        <div class="stat-delta hold-delta">↓ −0.8% vs last month</div>
+    <!-- plant cards -->
+    <div class="section-label">// Manufacturing Plants</div>
+    <div class="plant-cards-grid">
+      <div
+        *ngFor="let p of plants"
+        class="plant-card"
+        [class.active]="selectedPlantSk === p.plant_sk && panelLevel > 0"
+        [style.--pc-color]="plantColor(p.plant_sk)"
+        [style.--pc-bg]="plantBg(p.plant_sk)"
+        (click)="selectPlant(p)"
+      >
+        <div class="pc-top">
+          <div class="pc-sk">[{{ p.plant_sk }}]</div>
+          <div class="pc-name">{{ p.plant_name }}</div>
+          <div class="pc-total">{{ p.total_count | number }}<span class="pc-total-lbl"> records</span></div>
+        </div>
+        <div class="pc-types">
+          <span
+            class="pc-type-chip"
+            *ngFor="let t of p.types"
+            [class.pc-chip-fg]="p.type_param_names?.[t]==='FG'"
+            [class.pc-chip-sfg]="p.type_param_names?.[t]==='SFG'"
+            [class.pc-chip-rm]="p.type_param_names?.[t]==='RM'"
+            [class.pc-chip-pm]="p.type_param_names?.[t]==='PM'"
+            [class.pc-chip-cb]="p.type_param_names?.[t]==='CB'"
+          >{{ t }}: {{ p.type_counts[t] | number }}</span>
+        </div>
+        <div class="pc-arrow">→</div>
       </div>
     </div>
 
@@ -64,8 +66,8 @@
       <div
         *ngFor="let card of cards"
         class="comp-card {{ card.colorClass }}"
-        [class.active]="activePanel === card.id"
-        (click)="openSidebar(card.id)"
+        [class.active]="panelLevel > 0 && card.id === 'products'"
+        (click)="openCard(card.id)"
       >
         <div class="card-top">
           <div class="card-icon">
@@ -76,9 +78,10 @@
         </div>
         <div class="card-bottom">
           <div class="card-count">
-            <strong>{{ card.count }}</strong> {{ card.countLabel }}
+            <strong *ngIf="card.id === 'products'">{{ totalProducts }}</strong>
+            {{ card.countLabel }}
           </div>
-          <div class="card-arrow">{{ card.arrow }}</div>
+          <div class="card-arrow">{{ card.id === 'genealogy' ? '↗' : '→' }}</div>
         </div>
       </div>
     </div>
@@ -87,183 +90,261 @@
 
 </div><!-- /page-shell -->
 
-<!-- ── SIDEBAR (PrimeNG p-sidebar) ── -->
-<p-sidebar
-  [(visible)]="sidebarVisible"
-  position="right"
-  [style]="{ width: '400px', padding: '0' }"
-  [showCloseIcon]="false"
-  (onHide)="closeSidebar()"
->
-  <!-- sidebar header -->
-  <ng-template pTemplate="header">
-    <div class="sb-header {{ sidebarConfig.bgClass }}">
-      <div class="sb-header-icon">
-        <i class="pi {{ sidebarConfig.icon }}"></i>
-      </div>
-      <div class="sb-header-info">
-        <div class="sb-eyebrow">{{ sidebarConfig.eyebrow }}</div>
-        <div class="sb-title">{{ sidebarConfig.title }}</div>
-      </div>
-      <button class="sb-close" (click)="closeSidebar()">✕</button>
-    </div>
-  </ng-template>
+<!-- ── BACKDROP ── -->
+<div class="panel-backdrop" [class.visible]="panelLevel > 0" (click)="closePanels()"></div>
 
-  <!-- sidebar content -->
-  <div class="sb-inner">
+<!-- ── MULTI-LEVEL SLIDING PANELS ── -->
+<div class="panels-wrap">
 
-    <!-- search (products, manufacturers, categories) -->
-    <div class="sb-search-wrap" *ngIf="activePanel !== 'batches'">
-      <span class="p-input-icon-left w-full">
-        <i class="pi pi-search"></i>
-        <input
-          pInputText
-          class="w-full"
-          placeholder="Search…"
-          [ngModel]="searchQuery"
-          (ngModelChange)="onSearch($event)"
-        />
-      </span>
-    </div>
+  <!-- Panel 1: Product Type Cards (rightmost) -->
+  <div class="side-panel panel-1" [class.open]="panelLevel >= 1">
+    <div class="sp-inner">
 
-    <!-- batch filter form -->
-    <div class="batch-filter" *ngIf="showBatchFilter">
-      <div class="filter-section">
-        <div class="filter-label">Product ID</div>
-        <p-autoComplete
-          [(ngModel)]="batchFilter.productCode"
-          [suggestions]="filteredProductSuggestions"
-          (completeMethod)="filterProducts($event)"
-          [dropdown]="true"
-          [forceSelection]="true"
-          placeholder="Type to search products…"
-          styleClass="w-full"
-          inputStyleClass="w-full"
-        ></p-autoComplete>
-      </div>
-      <div class="filter-section">
-        <div class="filter-label">Date Range</div>
-        <div class="filter-grid-2">
-          <div>
-            <div class="filter-sub-label">From</div>
-            <p-calendar [(ngModel)]="batchFilter.startDate" dateFormat="yy-mm-dd" styleClass="w-full"></p-calendar>
-          </div>
-          <div>
-            <div class="filter-sub-label">To</div>
-            <p-calendar [(ngModel)]="batchFilter.endDate" dateFormat="yy-mm-dd" styleClass="w-full"></p-calendar>
-          </div>
+      <!-- header -->
+      <div class="sp-header hdr-products">
+        <div class="sp-header-icon"><i class="pi pi-flask"></i></div>
+        <div class="sp-header-info">
+          <div class="sp-eyebrow">Module · Products</div>
+          <div class="sp-title">Product Registry</div>
         </div>
-        <div class="filter-label mt-8">Stage Filter</div>
-        <p-dropdown
-          [options]="stageOptions"
-          [(ngModel)]="batchFilter.stage"
-          styleClass="w-full"
-        ></p-dropdown>
-        <button pButton
-          label="APPLY FILTER"
-          class="filter-btn-primary w-full mt-8"
-          (click)="applyBatchFilter()"
-        ></button>
-        <button pButton
-          label="RESET"
-          class="filter-btn-reset w-full mt-4"
-          (click)="resetBatchFilter()"
-        ></button>
+        <button class="sp-close" (click)="closePanels()">✕</button>
       </div>
-    </div>
 
-    <!-- loading state -->
-    <div class="sb-loading" *ngIf="sidebarLoading || batchLoading">
-      <div class="spinner"></div>
-      <div class="sb-loading-text">LOADING DATA…</div>
-    </div>
-
-    <!-- empty state for batches before search -->
-    <div class="sb-empty"
-      *ngIf="showBatchFilter && !batchLoading && batchResults.length === 0">
-      <div class="sb-empty-icon">◌</div>
-      <div class="sb-empty-text">Select a product and date range,<br>then click Apply Filter</div>
-    </div>
-
-    <!-- batch results -->
-    <div class="sb-body" *ngIf="showBatchFilter && !batchLoading && batchResults.length > 0">
-      <div class="sb-group-title">BATCH RESULTS</div>
-      <cdk-virtual-scroll-viewport [itemSize]="54" class="sb-virtual-list">
-        <div
-          class="sb-item"
-          *cdkVirtualFor="let item of batchResults"
-          (click)="openBatchTree(item.id)"
-          [title]="'Open genealogy tree for ' + item.id"
+      <!-- plant filter -->
+      <div class="plant-filter">
+        <div class="plant-filter-label">PLANT</div>
+        <select
+          class="plant-select"
+          [(ngModel)]="selectedPlantSk"
+          (change)="onPlantChange()"
         >
-          <div class="bi-strip" [style.background]="item.color"></div>
-          <div class="sb-info">
-            <div class="sb-id">{{ item.id }}</div>
-            <div class="sb-sub">{{ item.name }}</div>
-            <div class="sb-sub2">{{ item.sub }}</div>
-          </div>
-          <div class="badge {{ badgeClass(item.status) }}">{{ item.status | uppercase }}</div>
+          <option *ngFor="let p of plants" [ngValue]="p.plant_sk">
+            [{{ p.plant_sk }}] {{ p.plant_name }}
+          </option>
+        </select>
+        <div class="plant-types-row" *ngIf="selectedPlantName()">
+          <span class="plant-type-chip" *ngFor="let tc of typeCards">{{ tc.label }}</span>
         </div>
-      </cdk-virtual-scroll-viewport>
-    </div>
-
-    <!-- grouped list (products / manufacturers / categories) -->
-    <div class="sb-body" *ngIf="!sidebarLoading && !showBatchFilter && sidebarGroups.length > 0">
-      <div class="sb-group-title">
-        {{ sidebarGroups[0].label }}
-        <span class="group-count">{{ sidebarGroups[0].items.length }}</span>
       </div>
 
-      <!-- manufacturers: avatar style -->
-      <cdk-virtual-scroll-viewport *ngIf="activePanel === 'manufacturers'" [itemSize]="55" class="sb-virtual-list">
-        <div class="mfr-item" *cdkVirtualFor="let item of sidebarGroups[0].items">
-          <div class="mfr-row">
-            <div class="mfr-avatar" [style.background]="item.color">{{ item.abbr }}</div>
-            <div class="mfr-info">
-              <div class="mfr-name">{{ item.name }}</div>
+      <!-- type cards grid -->
+      <div class="sp-section-label">
+        PRODUCT TYPES
+        <span class="sp-badge">{{ totalProducts | number }}</span>
+      </div>
+      <div class="type-cards-grid">
+        <div
+          class="type-card"
+          *ngFor="let tc of typeCards"
+          [class.active]="selectedType?.id === tc.id"
+          [style.--tc-color]="tc.color"
+          [style.--tc-bg]="tc.bgColor"
+          (click)="selectType(tc)"
+        >
+          <div class="tc-icon-wrap" [style.background]="tc.bgColor">
+            <i class="pi {{ tc.icon }}" [style.color]="tc.color"></i>
+          </div>
+          <div class="tc-label" [style.color]="tc.color">{{ tc.label }}</div>
+          <div class="tc-full">{{ tc.fullLabel }}</div>
+          <div class="tc-count">{{ tc.count | number }}<span class="tc-unit"> {{ tc.paramName === 'RM' || tc.paramName === 'PM' ? 'materials' : 'products' }}</span></div>
+          <div class="tc-arrow" [style.color]="tc.color">→</div>
+        </div>
+      </div>
+
+      <!-- footer -->
+      <div class="sp-footer">
+        <span>Products · All records</span>
+        <span class="sp-footer-count">{{ totalProducts | number }} records</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Panel 2: Products List (middle) -->
+  <div class="side-panel panel-2" [class.open]="panelLevel >= 2">
+    <div class="sp-inner">
+
+      <!-- header -->
+      <div class="sp-header" [style.--sp-accent]="selectedType?.color">
+        <button class="sp-back" (click)="backToTypes()">‹</button>
+        <div class="sp-header-icon" [style.background]="selectedType?.bgColor">
+          <i class="pi {{ selectedType?.icon }}" [style.color]="selectedType?.color"></i>
+        </div>
+        <div class="sp-header-info">
+          <div class="sp-eyebrow">{{ selectedType?.label }} · {{ selectedType?.fullLabel }}</div>
+          <div class="sp-title">Products
+            <span class="sp-title-filter">
+              {{ datePreset === 'quarterly' ? '· 3M' : datePreset === 'halfyearly' ? '· 6M' : datePreset === 'annual' ? '· 1Y' : (customFrom && customTo) ? '· Custom' : '' }}
+            </span>
+          </div>
+        </div>
+        <button class="sp-close" (click)="closePanels()">✕</button>
+      </div>
+
+      <!-- search -->
+      <div class="sp-search">
+        <i class="pi pi-search sp-search-icon"></i>
+        <input
+          class="sp-search-input"
+          placeholder="Search products…"
+          [(ngModel)]="productSearch"
+          (ngModelChange)="filterProducts()"
+        />
+      </div>
+
+      <!-- date filter -->
+      <div class="sp-date-filter">
+        <div class="df-row">
+          <span class="df-label">DATE RANGE</span>
+          <span class="df-active-hint" *ngIf="datePreset !== 'custom'">
+            {{ datePreset === 'quarterly' ? 'Last 3 months' : datePreset === 'halfyearly' ? 'Last 6 months' : 'Last 12 months' }}
+          </span>
+        </div>
+        <div class="df-presets">
+          <button class="df-btn" [class.active]="datePreset==='quarterly'"  (click)="setPreset('quarterly')">Quarterly</button>
+          <button class="df-btn" [class.active]="datePreset==='halfyearly'" (click)="setPreset('halfyearly')">Half-Yearly</button>
+          <button class="df-btn" [class.active]="datePreset==='annual'"     (click)="setPreset('annual')">Annual</button>
+          <button class="df-btn" [class.active]="datePreset==='custom'"     (click)="setPreset('custom')">Custom</button>
+        </div>
+        <div class="df-custom" *ngIf="datePreset === 'custom'">
+          <div class="df-date-wrap">
+            <input #fromInput type="date" class="df-date-input"
+              [(ngModel)]="customFrom" (change)="onCustomDateChange()" />
+            <button class="df-cal-btn" type="button" (click)="openPicker(fromInput)" title="Open calendar">
+              <i class="pi pi-calendar"></i>
+            </button>
+          </div>
+          <span class="df-sep">→</span>
+          <div class="df-date-wrap">
+            <input #toInput type="date" class="df-date-input"
+              [(ngModel)]="customTo" (change)="onCustomDateChange()" />
+            <button class="df-cal-btn" type="button" (click)="openPicker(toInput)" title="Open calendar">
+              <i class="pi pi-calendar"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- list -->
+      <div class="sp-section-label">
+        {{ selectedType?.fullLabel | uppercase }} PRODUCTS
+        <span class="sp-badge" [class.sp-badge-loading]="productsLoading">
+          {{ productsLoading ? '…' : displayedProducts.length }}
+        </span>
+      </div>
+      <div class="sp-list">
+
+        <!-- loading while date filter applies -->
+        <div class="sp-loading" *ngIf="productsLoading">
+          <div class="spinner"></div>
+          <div class="sp-loading-text">FILTERING PRODUCTS…</div>
+        </div>
+
+        <ng-container *ngIf="!productsLoading">
+          <div class="sp-empty" *ngIf="displayedProducts.length === 0">
+            <div class="sp-empty-icon">◌</div>
+            <div class="sp-empty-text">No products found for this range</div>
+          </div>
+          <cdk-virtual-scroll-viewport itemSize="56" class="sp-virtual-viewport">
+            <div
+              class="sp-item"
+              *cdkVirtualFor="let p of displayedProducts"
+              [class.active]="selectedProduct === p"
+              (click)="selectProduct(p)"
+            >
+              <div class="sp-dot" [style.background]="selectedType?.color"></div>
+              <div class="sp-item-info">
+                <div class="sp-item-id">{{ p }}</div>
+                <div class="sp-item-name" *ngIf="productNames[p]">{{ productNames[p] }}</div>
+              </div>
+              <div class="sp-item-chevron" [style.color]="selectedType?.color">›</div>
             </div>
-          </div>
-        </div>
-      </cdk-virtual-scroll-viewport>
+          </cdk-virtual-scroll-viewport>
+        </ng-container>
 
-      <!-- products & categories: standard item -->
-      <cdk-virtual-scroll-viewport *ngIf="activePanel !== 'manufacturers'" [itemSize]="32" class="sb-virtual-list">
-        <div class="sb-item" *cdkVirtualFor="let item of sidebarGroups[0].items">
-          <div class="sb-dot" [style.background]="item.color ?? 'var(--accent)'"></div>
-          <div class="sb-info">
-            <div class="sb-id">{{ item.id }}</div>
-            <div class="sb-sub" *ngIf="item.name !== item.id">{{ item.name }}</div>
-            <div class="sb-sub2" *ngIf="item.sub">{{ item.sub }}</div>
-          </div>
-          <div class="badge {{ badgeClass(item.status ?? '') }}" *ngIf="item.status">
-            {{ item.status }}
-          </div>
-        </div>
-      </cdk-virtual-scroll-viewport>
-    </div>
-
-    <!-- error state (API unreachable) -->
-    <div class="sb-empty" *ngIf="!sidebarLoading && !showBatchFilter && sidebarError">
-      <div class="sb-empty-icon" style="color:var(--fail)">✕</div>
-      <div class="sb-empty-text" style="color:var(--fail)">
-        API unreachable<br>
-        <span style="font-size:11px;color:var(--text-dim)">Check backend is running on port 3002</span>
       </div>
-      <button pButton label="RETRY" class="p-button-outlined p-button-sm mt-8" (click)="retrySidebar()"></button>
+
+      <!-- footer -->
+      <div class="sp-footer">
+        <span>{{ selectedType?.label }} · {{ datePreset === 'quarterly' ? '3M' : datePreset === 'halfyearly' ? '6M' : datePreset === 'annual' ? '1Y' : 'Custom' }}</span>
+        <span class="sp-footer-count">{{ displayedProducts.length }} records</span>
+      </div>
+
     </div>
+  </div>
 
-    <!-- empty state (no results) -->
-    <div class="sb-empty"
-      *ngIf="!sidebarLoading && !showBatchFilter && !sidebarError && sidebarGroups.length === 0">
-      <div class="sb-empty-icon">◌</div>
-      <div class="sb-empty-text">No records match your search</div>
+  <!-- Panel 3: Batch List (leftmost) -->
+  <div class="side-panel panel-3" [class.open]="panelLevel >= 3">
+    <div class="sp-inner">
+
+      <!-- header -->
+      <div class="sp-header" [style.--sp-accent]="selectedType?.color">
+        <button class="sp-back" (click)="backToProducts()">‹</button>
+        <div class="sp-header-icon" [style.background]="selectedType?.bgColor">
+          <i class="pi pi-layers" [style.color]="selectedType?.color"></i>
+        </div>
+        <div class="sp-header-info">
+          <div class="sp-eyebrow">Product · {{ selectedProduct }}</div>
+          <div class="sp-title">Batches
+            <span class="sp-title-filter">
+              {{ datePreset === 'quarterly' ? '· 3M' : datePreset === 'halfyearly' ? '· 6M' : datePreset === 'annual' ? '· 1Y' : customFrom && customTo ? '· Custom' : '' }}
+            </span>
+          </div>
+        </div>
+        <button class="sp-close" (click)="closePanels()">✕</button>
+      </div>
+
+      <!-- list -->
+      <div class="sp-section-label">
+        BATCH RECORDS
+        <span class="sp-badge">{{ productBatches.length }}</span>
+      </div>
+      <div class="sp-list">
+
+        <!-- loading -->
+        <div class="sp-loading" *ngIf="batchesLoading">
+          <div class="spinner"></div>
+          <div class="sp-loading-text">LOADING BATCHES…</div>
+        </div>
+
+        <!-- error -->
+        <div class="sp-empty" *ngIf="!batchesLoading && batchesError">
+          <div class="sp-empty-icon" style="color:var(--fail)">✕</div>
+          <div class="sp-empty-text" style="color:var(--fail)">Could not load batches</div>
+        </div>
+
+        <!-- empty -->
+        <div class="sp-empty" *ngIf="!batchesLoading && !batchesError && productBatches.length === 0">
+          <div class="sp-empty-icon">◌</div>
+          <div class="sp-empty-text">No batches found for this product</div>
+        </div>
+
+        <!-- batch items — click navigates to traceability tree -->
+        <cdk-virtual-scroll-viewport itemSize="64" class="sp-virtual-viewport">
+          <div
+            class="sp-item batch-item"
+            *cdkVirtualFor="let b of productBatches"
+            (click)="openBatchTree(b.batch_no)"
+            [title]="'Open genealogy tree for ' + b.batch_no"
+          >
+            <div class="bi-strip" [style.background]="getBatchStageColor(b.batch_no)"></div>
+            <div class="sp-item-info">
+              <div class="sp-item-id">{{ b.batch_no }}</div>
+              <div class="sp-item-sub">{{ b.production_date ? b.production_date.slice(0, 10) : '—' }} &nbsp;·&nbsp; {{ b.batch_size }} kg</div>
+            </div>
+            <div class="badge {{ badgeClass(b.status) }}">{{ b.status | uppercase }}</div>
+          </div>
+        </cdk-virtual-scroll-viewport>
+
+      </div>
+
+      <!-- footer -->
+      <div class="sp-footer">
+        <span>{{ selectedProduct }} · Batches</span>
+        <span class="sp-footer-count">{{ productBatches.length }} records</span>
+      </div>
+
     </div>
+  </div>
 
-    <!-- footer -->
-    <div class="sb-footer">
-      <span>{{ sidebarFooterLabel }}</span>
-      <span class="sb-count">{{ sidebarFooterCount }}</span>
-    </div>
-
-  </div><!-- /sb-inner -->
-
-</p-sidebar>
+</div><!-- /panels-wrap -->

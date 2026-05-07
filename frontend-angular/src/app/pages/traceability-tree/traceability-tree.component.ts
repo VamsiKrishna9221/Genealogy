@@ -2,8 +2,10 @@ import {
   Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { GenealogyService } from '../../core/services/genealogy.service';
-import { STAGE_COLORS, STAGE_NAMES, STATUS_LABEL, BackendBatch, GenealogyGraph, BatchSummary } from '../../core/models/batch.model';
+import { STAGE_COLORS, STAGE_NAMES, STATUS_LABEL, BackendBatch, GenealogyGraph, GenealogyNode, BatchSummary, VendorBatch, Plant } from '../../core/models/batch.model';
 
 interface BatchNode {
   id: string;
@@ -17,6 +19,9 @@ interface BatchNode {
   site: string;
   coa: string;
   qc: Record<string, number>;
+  testTotal?: number;
+  testPassed?: number;
+  testFailed?: number;
   capa?: string;
   children: string[];
   parents?: string[];
@@ -28,9 +33,54 @@ interface LayoutNode {
   y: number;
 }
 
+interface TypeCard {
+  id: string;
+  label: string;
+  fullLabel: string;
+  paramName: string;
+  icon: string;
+  color: string;
+  bgColor: string;
+  count: number;
+}
+
+type ExpandSide = 'left' | 'right';
+interface VisualLink { from: string; to: string; }
+
 const NODE_W = 210;
 const NODE_H = 116;
 const GAP_Y  = 14;
+const STAGE_FLOW = ['RM', 'SF', 'PM', 'FG'] as const;
+type StageKey = typeof STAGE_FLOW[number];
+
+const STAGE_ALIASES: Record<string, StageKey> = {
+  RM: 'RM',
+  RAW_MATERIAL: 'RM',
+  SF: 'SF',
+  SFG: 'SF',
+  SEMIFINISHED: 'SF',
+  SEMI_FINISHED: 'SF',
+  PM: 'PM',
+  PACK_MATERIAL: 'PM',
+  PACKING_MATERIAL: 'PM',
+  FG: 'FG',
+  FINISHED_GOOD: 'FG'
+};
+
+const SIDE_TARGETS: Record<StageKey, Partial<Record<ExpandSide, StageKey>>> = {
+  RM: { right: 'SF' },
+  SF: { left: 'RM', right: 'PM' },
+  PM: { left: 'SF', right: 'FG' },
+  FG: { left: 'PM' }
+};
+
+const PARAM_NAME_STYLE: Record<string, { icon: string; color: string; bgColor: string; fullLabel: string }> = {
+  FG:  { icon: 'pi-check-circle', color: '#0b8043', bgColor: 'rgba(11,128,67,0.1)',   fullLabel: 'Finished Good'  },
+  SFG: { icon: 'pi-circle-fill',  color: '#ff8f00', bgColor: 'rgba(255,143,0,0.1)',   fullLabel: 'Semi-Finished'  },
+  RM:  { icon: 'pi-box',          color: '#d32f2f', bgColor: 'rgba(211,47,47,0.1)',   fullLabel: 'Raw Material'   },
+  PM:  { icon: 'pi-tag',          color: '#6a1b9a', bgColor: 'rgba(106,27,154,0.1)',  fullLabel: 'Pack Material'  },
+  CB:  { icon: 'pi-cog',          color: '#0277bd', bgColor: 'rgba(2,119,189,0.1)',   fullLabel: 'Custom Blend'   },
+};
 
 @Component({
   selector: 'app-traceability-tree',
@@ -39,92 +89,9 @@ const GAP_Y  = 14;
 })
 export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewInit {
 
-  /* ── static demo data (mirrors the HTML original) ── */
-  BATCHES: Record<string, BatchNode> = {
-    'FG-00441': {
-      id:'FG-00441', name:'Amoxicillin 500mg Tab', stage:'FG',
-      qty:'850 kg', status:'pass', supplier:'Internal MFG', exp:'2026-03-15',
-      lot:'LOT-2024-MFG-0441', site:'Plant A — Line 3',
-      qc:{ moisture:92, assay:98, dissolution:95, hardness:89 },
-      coa:'COA-FG-00441.pdf', children:['SF-00122','SF-00189','PM-00099']
-    },
-    'SF-00122': {
-      id:'SF-00122', name:'Granule Blend Alpha', stage:'SF',
-      qty:'420 kg', status:'pass', supplier:'Internal', exp:'2025-11-30',
-      lot:'LOT-2024-GRN-0122', site:'Plant A — Granulation',
-      qc:{ moisture:88, particle:94, blend:96, flow:91 },
-      coa:'COA-SF-00122.pdf', children:['RM-00031','RM-00044','RM-00051']
-    },
-    'SF-00189': {
-      id:'SF-00189', name:'Coating Solution Beta', stage:'SF',
-      qty:'180 kg', status:'hold', supplier:'Internal', exp:'2025-09-01',
-      lot:'LOT-2024-CTG-0189', site:'Plant A — Coating',
-      qc:{ viscosity:72, solids:85, adhesion:68, coverage:79 },
-      coa:'PENDING — QC IN PROGRESS', children:['RM-00067','RM-00082']
-    },
-    'PM-00099': {
-      id:'PM-00099', name:'Carton + Insert Assembly', stage:'PM',
-      qty:'850 pcs', status:'pass', supplier:'PackCo Ltd', exp:'2028-12-31',
-      lot:'LOT-PKG-2024-0099', site:'Warehouse B',
-      qc:{ print:100, dims:98, barrier:97, label:100 },
-      coa:'COA-PM-00099.pdf', children:['PM-00088','PM-00091']
-    },
-    'RM-00031': {
-      id:'RM-00031', name:'Amoxicillin Trihydrate API', stage:'RM',
-      qty:'200 kg', status:'pass', supplier:'PharmaChem AG', exp:'2025-06-01',
-      lot:'PC-2024-API-0031', site:'Supplier Warehouse',
-      qc:{ purity:99, moisture:95, particle:92, micro:100 },
-      coa:'COA-RM-00031.pdf', children:[]
-    },
-    'RM-00044': {
-      id:'RM-00044', name:'MCC PH-102 Excipient', stage:'RM',
-      qty:'120 kg', status:'pass', supplier:'ExciCorp', exp:'2026-01-10',
-      lot:'EC-2024-MCC-0044', site:'Supplier Warehouse',
-      qc:{ moisture:97, purity:98, flow:93, compressibility:91 },
-      coa:'COA-RM-00044.pdf', children:[]
-    },
-    'RM-00051': {
-      id:'RM-00051', name:'Croscarmellose Sodium', stage:'RM',
-      qty:'100 kg', status:'fail', supplier:'ChemBase Ltd', exp:'2024-08-22',
-      lot:'CB-2024-CCS-0051', site:'QUARANTINE — Bay 7',
-      qc:{ moisture:31, purity:88, swelling:72, particle:85 },
-      coa:'FAILED — CAPA-2024-00089', children:[], capa:'CAPA-2024-00089'
-    },
-    'RM-00067': {
-      id:'RM-00067', name:'Opadry White OY-S-28876', stage:'RM',
-      qty:'90 kg', status:'pass', supplier:'ColorMatrix', exp:'2026-04-30',
-      lot:'CM-2024-OPW-0067', site:'Cold Store C',
-      qc:{ viscosity:95, solids:96, color:100, adhesion:94 },
-      coa:'COA-RM-00067.pdf', children:[]
-    },
-    'RM-00082': {
-      id:'RM-00082', name:'Purified Water USP', stage:'RM',
-      qty:'90 L', status:'pend', supplier:'Internal WFI', exp:'2024-10-01',
-      lot:'WFI-2024-0082', site:'WFI Loop — Plant A',
-      qc:{ toc:88, conductivity:90, endotoxin:85, micro:0 },
-      coa:'IN TESTING', children:[]
-    },
-    'PM-00088': {
-      id:'PM-00088', name:'Folding Carton 60×40mm', stage:'PM',
-      qty:'850 pcs', status:'pass', supplier:'BoxCraft', exp:'2028-12-31',
-      lot:'BC-2024-CTN-0088', site:'Warehouse B',
-      qc:{ print:100, dims:99, score:97, glue:98 },
-      coa:'COA-PM-00088.pdf', children:[]
-    },
-    'PM-00091': {
-      id:'PM-00091', name:'Package Insert Leaflet', stage:'PM',
-      qty:'850 pcs', status:'pass', supplier:'PrintPro', exp:'2028-12-31',
-      lot:'PRN-2024-PIL-0091', site:'Warehouse B',
-      qc:{ content:100, print:99, paper:98, dims:100 },
-      coa:'COA-PM-00091.pdf', children:[]
-    }
-  };
+  BATCHES: Record<string, BatchNode> = {};
 
-  COLUMNS = [
-    { label:'FINISHED GOOD',              x:60,  ids:['FG-00441'] },
-    { label:'SEMIFINISHED / PACK L1',     x:330, ids:['SF-00122','SF-00189','PM-00099'] },
-    { label:'RAW MATERIALS / PACK L2',    x:600, ids:['RM-00031','RM-00044','RM-00051','RM-00067','RM-00082','PM-00088','PM-00091'] }
-  ];
+  COLUMNS: { label: string; x: number; ids: string[] }[] = [];
 
   /* ── live loading state ── */
   liveLoading = false;
@@ -145,7 +112,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   /* ── connectors ── */
   connectors: Array<{
     d: string; stroke: string; strokeWidth: string; strokeOpacity: string;
-    strokeDasharray: string; animPath: string | null; animated: boolean;
+    strokeDasharray: string;
     from: string; to: string;
   }> = [];
 
@@ -157,25 +124,83 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   detailBatch: BatchNode | null = null;
   detailLineage: string[] = [];
   detailQcEntries: { key: string; val: number }[] = [];
+  detailParents: string[] = [];
 
-  /* ── batch query (left panel) ── */
-  showBatchQuery = false;
-  batchQueryFilter = { productCode: '', startDate: null as Date | null, endDate: null as Date | null };
-  batchQueryResults: BatchSummary[] = [];
-  batchQueryLoading = false;
-  filteredProductSuggestions: string[] = [];
-  private cachedProducts: string[] | null = null;
+  /* ── vendor details overlay ── */
+  vendorVisible = false;
+  vendorBatch: BatchNode | null = null;
+  vendorBatches: VendorBatch[] = [];
+  vendorLoading = false;
+  vendorError = false;
+
+  get vendorRmBatches(): VendorBatch[] {
+    return this.vendorBatches.filter(b => b.product_type === 'RAW_MATERIAL');
+  }
+  get vendorPmBatches(): VendorBatch[] {
+    return this.vendorBatches.filter(b => b.product_type === 'PACKING_MATERIAL');
+  }
+
+  openVendorPanel(event: Event, b: BatchNode) {
+    event.stopPropagation();
+    this.vendorBatch = b;
+    this.vendorVisible = true;
+    this.vendorBatches = [];
+    this.vendorLoading = true;
+    this.vendorError = false;
+    this.svc.getVendorBatches(b.supplier).subscribe({
+      next: list => { this.vendorBatches = list; this.vendorLoading = false; },
+      error: () => { this.vendorError = true; this.vendorLoading = false; }
+    });
+  }
+
+  closeVendorPanel() {
+    this.vendorVisible = false;
+    this.vendorBatch = null;
+  }
+
+  vendorTypeColor(type: string): string {
+    const m: Record<string, string> = {
+      RAW_MATERIAL: 'var(--rm-color)',
+      PACKING_MATERIAL: 'var(--pm-color)',
+      FG: 'var(--fg-color)',
+      SFG: 'var(--sf-color)',
+    };
+    return m[type] ?? 'var(--text-dim)';
+  }
+
+  /* ── expand (lazy load) state ── */
+  expandingKeys = new Set<string>();
+  expandedKeys = new Set<string>();
+  expansionAdded = new Map<string, string[]>(); // expansion key -> nodes added by that click
+  expansionLinks = new Map<string, VisualLink[]>(); // expansion key -> visual links added by that click
+
+  /* ── product / batch filter panels ── */
+  panelLevel = 0;
+  plants: Plant[] = [];
+  selectedPlantSk = 3;
+  totalProducts = 0;
+  productNames: Record<string, string> = {};
+  typeCards: TypeCard[] = [];
+  productsLoading = false;
+  private productsByType: Record<string, string[]> = {};
+  selectedType: TypeCard | null = null;
+  displayedProducts: string[] = [];
+  productSearch = '';
+  datePreset: 'quarterly' | 'halfyearly' | 'annual' | 'custom' = 'annual';
+  customFrom = '';
+  customTo = '';
+  selectedProduct: string | null = null;
+  productBatches: BatchSummary[] = [];
+  batchesLoading = false;
+  batchesError = false;
+  private filterDataLoaded = false;
+
+  private readonly STAGE_COLORS: Record<string, string> = {
+    FG: '#0b8043', SF: '#ff8f00', SFG: '#ff8f00', PM: '#6a1b9a', RM: '#d32f2f', CB: '#0277bd'
+  };
 
   /* ── status bar counts ── */
   sbCounts = { pass:0, fail:0, hold:0, pend:0, total:0 };
-
-  /* ── stage legend ── */
-  stageLegend = [
-    { code:'FG', label:'FINISHED GOOD',  color:'var(--fg-color)', count:0 },
-    { code:'SF', label:'SEMIFINISHED',   color:'var(--sf-color)', count:0 },
-    { code:'PM', label:'PACK MATERIAL',  color:'var(--pm-color)', count:0 },
-    { code:'RM', label:'RAW MATERIAL',   color:'var(--rm-color)', count:0 },
-  ];
 
   stageColors = STAGE_COLORS;
   stageNames  = STAGE_NAMES;
@@ -189,19 +214,15 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     private svc: GenealogyService
   ) {}
 
-  ngOnInit() {
-    // Pre-fetch product list for the query autocomplete
-    this.svc.getProducts().subscribe({ next: list => { this.cachedProducts = list; } });
+  get hasBatch(): boolean { return Object.keys(this.BATCHES).length > 0; }
 
-    this.route.queryParamMap.subscribe(params => {
-      const batchParam = params.get('batch');
-      if (batchParam) {
-        this.liveBatchNo = batchParam;
-        this.loadFromBackend(batchParam);
-      } else {
-        this.initLayout();
-      }
-    });
+  ngOnInit() {
+    this.loadFilterData();
+    const batchParam = this.route.snapshot.queryParamMap.get('batch');
+    if (batchParam) {
+      this.liveBatchNo = batchParam;
+      this.loadFromBackend(batchParam);
+    }
   }
 
   private initLayout() {
@@ -209,66 +230,41 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     this.buildConnectors();
     this.updateBatchList();
     this.computeStatusBar();
-    this.computeLegendCounts();
   }
 
   /* ── Convert backend GenealogyGraph → component data ── */
   private loadFromBackend(batchNo: string) {
     this.liveLoading = true;
     this.liveError = false;
-    this.svc.getFullTree(batchNo).subscribe({
+    this.expandedKeys = new Set<string>();
+    this.expandingKeys = new Set<string>();
+    this.expansionAdded = new Map();
+    this.expansionLinks = new Map();
+    this.svc.getGenealogy(batchNo).subscribe({
       next: (graph: GenealogyGraph) => {
-        this.applyGraph(graph);
+        this.applyRootOnly(graph, batchNo);
         this.liveLoading = false;
       },
       error: () => {
         this.liveError = true;
         this.liveLoading = false;
-        // Fall back to static demo data
-        this.initLayout();
       }
     });
   }
 
-  private applyGraph(graph: GenealogyGraph) {
-    // Build BATCHES from graph nodes + edges
-    const newBatches: Record<string, BatchNode> = {};
-
-    // Collect children per node from edges (edge.source = component, edge.target = product)
-    const childrenMap: Record<string, string[]> = {};
-    for (const edge of graph.edges) {
-      if (!childrenMap[edge.target]) childrenMap[edge.target] = [];
-      childrenMap[edge.target].push(edge.source);
-    }
-
-    for (const node of graph.nodes) {
-      const b = (node.data['batch'] ?? {}) as BackendBatch;
-      const id = node.id;
-      const stage = b.is_finished_good ? 'FG'
-                  : b.is_semi_finished  ? 'SF'
-                  : (b.category ?? '').toUpperCase().includes('PACK') ||
-                    (b.category ?? '').toUpperCase().includes('LABEL') ||
-                    (b.category ?? '').toUpperCase().includes('CARTON') ||
-                    (b.category ?? '').toUpperCase().includes('FOIL') ||
-                    (b.category ?? '').toUpperCase().includes('BOTTLE') ||
-                    (b.category ?? '').toUpperCase().includes('LEAFLET') ||
-                    (b.category ?? '').toUpperCase().includes('CAP') ||
-                    (b.category ?? '').toUpperCase().includes('SHIPPER')
-                    ? 'PM' : 'RM';
-
-      const statusMap: Record<string, string> = {
-        released: 'pass', rejected: 'fail', quarantine: 'hold', in_process: 'pend'
-      };
-
-      const qc: Record<string, number> = {};
-      if (b.test_pass_rate != null) qc['pass_rate'] = Math.round(b.test_pass_rate);
-      if (b.test_passed  != null) qc['passed']    = b.test_passed;
-      if (b.test_total   != null) qc['total']     = b.test_total;
-
-      newBatches[id] = {
-        id,
-        name: b.description ?? b.product_code ?? id,
-        stage,
+  private applyRootOnly(graph: GenealogyGraph, rootId: string) {
+    const rootNode = graph.nodes.find(n => n.id === rootId);
+    if (!rootNode) { this.applyGraph(graph); return; }
+    const b = (rootNode.data['batch'] ?? {}) as BackendBatch;
+    const statusMap: Record<string, string> = { released:'pass', rejected:'fail', quarantine:'hold', in_process:'pend' };
+    const qc: Record<string, number> = {};
+    const hasTests = (b.test_total ?? 0) > 0;
+    if (hasTests && b.test_pass_rate != null) qc['pass_rate'] = Math.round(b.test_pass_rate);
+    this.BATCHES = {
+      [rootId]: {
+        id: rootId,
+        name: b.description ?? b.product_code ?? rootId,
+        stage: this.computeStage(b),
         qty: b.batch_size != null ? `${b.batch_size} kg` : '—',
         status: statusMap[b.status] ?? 'pend',
         supplier: b.manufacturer ?? 'Internal',
@@ -277,31 +273,250 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
         site: b.category ?? '—',
         coa: '—',
         qc,
-        children: childrenMap[id] ?? []
-      };
+        testTotal: hasTests ? b.test_total : undefined,
+        testPassed: hasTests ? b.test_passed : undefined,
+        testFailed: hasTests ? b.test_failed : undefined,
+        children: []
+      }
+    };
+    this.currentView = 'tree';
+    this.selectedId = null;
+    this.detailVisible = false;
+    this.rebuildColumns();
+    this.initLayout();
+  }
+
+  toggleNodeSide(event: Event, id: string, side: ExpandSide) {
+    event.stopPropagation();
+    if (this.isExpandingSide(id, side)) return;
+    if (this.isExpandedSide(id, side)) this.collapseNodeSide(id, side);
+    else this.expandNodeSide(id, side);
+  }
+
+  private expandNodeSide(id: string, side: ExpandSide) {
+    const key = this.expansionKey(id, side);
+    if (this.expandingKeys.has(key) || this.expandedKeys.has(key)) return;
+    const beforeIds = new Set(Object.keys(this.BATCHES));
+    this.expandingKeys = new Set(this.expandingKeys).add(key);
+
+    this.svc.getGenealogy(id).subscribe({
+      next: (graph: GenealogyGraph) => this.applySideExpansion(id, side, graph, key, beforeIds),
+      error: () => this.cancelExpansion(key)
+    });
+  }
+
+  private applySideExpansion(id: string, side: ExpandSide, graph: GenealogyGraph, key: string, beforeIds: Set<string>) {
+    const stage = this.normalizeStage(this.BATCHES[id]?.stage);
+    if (stage === 'SF' && side === 'right') {
+      this.expandSfgToPackingMaterials(id, graph, key, beforeIds);
+      return;
+    }
+    if (stage === 'PM' && side === 'left') {
+      this.expandPackingMaterialToSfg(id, graph, key, beforeIds);
+      return;
+    }
+    const links = this.applySideGraphLinks(id, side, graph);
+    this.finishExpansion(key, beforeIds, links);
+  }
+
+  private applySideGraphLinks(id: string, side: ExpandSide, graph: GenealogyGraph): VisualLink[] {
+    const links: VisualLink[] = [];
+    const originStage = this.normalizeStage(this.BATCHES[id]?.stage ?? this.graphNodeStage(graph, id) ?? undefined);
+    for (const edge of graph.edges) {
+      if (edge.source !== id && edge.target !== id) continue;
+      const otherId = edge.source === id ? edge.target : edge.source;
+      const otherStage = this.normalizeStage(this.graphNodeStage(graph, otherId) ?? undefined);
+      if (!this.isStageOnSide(originStage, otherStage, side)) continue;
+      this.upsertGraphNode(graph, edge.source);
+      this.upsertGraphNode(graph, edge.target);
+      const link = this.visualLinkByStage(id, otherId, edge, graph);
+      if (this.addVisualLink(link.from, link.to)) links.push(link);
+    }
+    return links;
+  }
+
+  private expandSfgToPackingMaterials(id: string, graph: GenealogyGraph, key: string, beforeIds: Set<string>) {
+    const directLinks = this.applySideGraphLinks(id, 'right', graph);
+    const fgIds = this.relatedNodeIdsByStage(id, graph, 'FG', 'right');
+    if (!fgIds.length) {
+      this.finishExpansion(key, beforeIds, directLinks);
+      return;
+    }
+    forkJoin(fgIds.map(fgId => this.svc.getGenealogy(fgId).pipe(catchError(() => of(null))))).subscribe(graphs => {
+      const links: VisualLink[] = [...directLinks];
+      for (const fgGraph of graphs) {
+        if (!fgGraph) continue;
+        for (const edge of fgGraph.edges) {
+          if (this.graphNodeStage(fgGraph, edge.source) !== 'PM' || this.graphNodeStage(fgGraph, edge.target) !== 'FG') continue;
+          this.upsertGraphNode(fgGraph, edge.source);
+          if (this.addVisualLink(id, edge.source)) links.push({ from: id, to: edge.source });
+        }
+      }
+      this.finishExpansion(key, beforeIds, links);
+    });
+  }
+
+  private expandPackingMaterialToSfg(id: string, graph: GenealogyGraph, key: string, beforeIds: Set<string>) {
+    const directLinks = this.applySideGraphLinks(id, 'left', graph);
+    const fgIds = this.relatedNodeIdsByStage(id, graph, 'FG', 'right');
+    if (!fgIds.length) {
+      this.finishExpansion(key, beforeIds, directLinks);
+      return;
+    }
+    forkJoin(fgIds.map(fgId => this.svc.getGenealogy(fgId).pipe(catchError(() => of(null))))).subscribe(graphs => {
+      const links: VisualLink[] = [...directLinks];
+      for (const fgGraph of graphs) {
+        if (!fgGraph) continue;
+        for (const edge of fgGraph.edges) {
+          if (this.graphNodeStage(fgGraph, edge.source) !== 'SF' || this.graphNodeStage(fgGraph, edge.target) !== 'FG') continue;
+          this.upsertGraphNode(fgGraph, edge.source);
+          if (this.addVisualLink(edge.source, id)) links.push({ from: edge.source, to: id });
+        }
+      }
+      this.finishExpansion(key, beforeIds, links);
+    });
+  }
+
+  private finishExpansion(key: string, beforeIds: Set<string>, links: VisualLink[]) {
+    const nextExpanding = new Set(this.expandingKeys);
+    nextExpanding.delete(key);
+    this.expandingKeys = nextExpanding;
+    this.expandedKeys = new Set(this.expandedKeys).add(key);
+    this.expansionAdded.set(key, Object.keys(this.BATCHES).filter(k => !beforeIds.has(k)));
+    this.expansionLinks.set(key, links);
+    this.refreshTree();
+  }
+
+  private cancelExpansion(key: string) {
+    const next = new Set(this.expandingKeys);
+    next.delete(key);
+    this.expandingKeys = next;
+  }
+
+  private applyGraph(graph: GenealogyGraph) {
+    const newBatches: Record<string, BatchNode> = {};
+
+    for (const node of graph.nodes) {
+      const id = node.id;
+      newBatches[id] = this.batchNodeFromGraphNode(node);
     }
 
     this.BATCHES = newBatches;
-
-    // Rebuild COLUMNS grouping by stage
-    const fgIds  = Object.values(newBatches).filter(b => b.stage === 'FG').map(b => b.id);
-    const sfIds  = Object.values(newBatches).filter(b => b.stage === 'SF').map(b => b.id);
-    const pmIds  = Object.values(newBatches).filter(b => b.stage === 'PM').map(b => b.id);
-    const rmIds  = Object.values(newBatches).filter(b => b.stage === 'RM').map(b => b.id);
-
-    const cols: typeof this.COLUMNS = [];
-    if (fgIds.length)  cols.push({ label: 'FINISHED GOOD',         x: 60,  ids: fgIds });
-    if (sfIds.length)  cols.push({ label: 'SEMIFINISHED',          x: 330, ids: sfIds });
-    if (pmIds.length && rmIds.length) {
-      cols.push({ label: 'PACK / RAW MATERIAL', x: 600, ids: [...pmIds, ...rmIds] });
-    } else if (pmIds.length) {
-      cols.push({ label: 'PACK MATERIAL', x: 600, ids: pmIds });
-    } else if (rmIds.length) {
-      cols.push({ label: 'RAW MATERIAL',  x: 600, ids: rmIds });
+    for (const edge of graph.edges) {
+      const link = this.visualLinkByStage(edge.source, edge.target, edge, graph);
+      this.addVisualLink(link.from, link.to);
     }
-    this.COLUMNS = cols;
-
+    this.rebuildColumns();
     this.initLayout();
+  }
+
+  private batchNodeFromGraphNode(node: GenealogyNode): BatchNode {
+    const b = (node.data['batch'] ?? {}) as BackendBatch;
+    const statusMap: Record<string, string> = { released:'pass', rejected:'fail', quarantine:'hold', in_process:'pend' };
+    const qc: Record<string, number> = {};
+    const hasTests = (b.test_total ?? 0) > 0;
+    if (hasTests && b.test_pass_rate != null) qc['pass_rate'] = Math.round(b.test_pass_rate);
+    return {
+      id: node.id,
+      name: b.description ?? b.product_code ?? node.id,
+      stage: this.computeStage(b),
+      qty: b.batch_size != null ? `${b.batch_size} kg` : '—',
+      status: statusMap[b.status] ?? 'pend',
+      supplier: b.manufacturer ?? 'Internal',
+      exp: b.batch_date ? b.batch_date.slice(0, 10) : '—',
+      lot: b.order_no ?? '—',
+      site: b.category ?? '—',
+      coa: '—',
+      qc,
+      testTotal: hasTests ? b.test_total : undefined,
+      testPassed: hasTests ? b.test_passed : undefined,
+      testFailed: hasTests ? b.test_failed : undefined,
+      children: []
+    };
+  }
+
+  private upsertGraphNode(graph: GenealogyGraph, id: string) {
+    if (this.BATCHES[id]) return;
+    const node = graph.nodes.find(n => n.id === id);
+    if (!node) return;
+    this.BATCHES[id] = this.batchNodeFromGraphNode(node);
+  }
+
+  private graphNodeStage(graph: GenealogyGraph, id: string): string | null {
+    const existing = this.BATCHES[id]?.stage;
+    if (existing) return existing;
+    const node = graph.nodes.find(n => n.id === id);
+    if (!node) return null;
+    return this.computeStage((node.data['batch'] ?? {}) as BackendBatch);
+  }
+
+  private relatedNodeIdsByStage(id: string, graph: GenealogyGraph, stage: StageKey, side: ExpandSide): string[] {
+    const ids = new Set<string>();
+    const originStage = this.normalizeStage(this.BATCHES[id]?.stage ?? this.graphNodeStage(graph, id) ?? undefined);
+    for (const edge of graph.edges) {
+      if (edge.source !== id && edge.target !== id) continue;
+      const otherId = edge.source === id ? edge.target : edge.source;
+      const otherStage = this.normalizeStage(this.graphNodeStage(graph, otherId) ?? undefined);
+      if (otherStage === stage && this.isStageOnSide(originStage, otherStage, side)) ids.add(otherId);
+    }
+    return [...ids];
+  }
+
+  private visualLinkByStage(id: string, otherId: string, edge: { source: string; target: string }, graph: GenealogyGraph): VisualLink {
+    const stage = this.normalizeStage(this.BATCHES[id]?.stage ?? this.graphNodeStage(graph, id) ?? undefined);
+    const otherStage = this.normalizeStage(this.BATCHES[otherId]?.stage ?? this.graphNodeStage(graph, otherId) ?? undefined);
+    const index = this.stageIndex(stage);
+    const otherIndex = this.stageIndex(otherStage);
+    if (index >= 0 && otherIndex >= 0 && index !== otherIndex) {
+      return index < otherIndex ? { from: id, to: otherId } : { from: otherId, to: id };
+    }
+    return { from: edge.source, to: edge.target };
+  }
+
+  private isStageOnSide(originStage: StageKey | null, otherStage: StageKey | null, side: ExpandSide): boolean {
+    const originIndex = this.stageIndex(originStage);
+    const otherIndex = this.stageIndex(otherStage);
+    if (originIndex < 0 || otherIndex < 0 || originIndex === otherIndex) return false;
+    return side === 'left' ? otherIndex < originIndex : otherIndex > originIndex;
+  }
+
+  private stageIndex(stage: StageKey | null): number {
+    return stage ? STAGE_FLOW.indexOf(stage) : -1;
+  }
+
+  private addVisualLink(from: string, to: string): boolean {
+    if (!this.BATCHES[from] || !this.BATCHES[to] || from === to) return false;
+    if (this.BATCHES[from].children.includes(to)) return false;
+    this.BATCHES[from].children.push(to);
+    return true;
+  }
+
+  private removeVisualLink(from: string, to: string) {
+    if (!this.BATCHES[from]) return;
+    this.BATCHES[from].children = this.BATCHES[from].children.filter(id => id !== to);
+  }
+
+  private computeStage(b: BackendBatch): string {
+    if (b.product_type === 'FG')               return 'FG';
+    if (b.product_type === 'SFG')              return 'SF';
+    if (b.product_type === 'PACKING_MATERIAL') return 'PM';
+    if (b.product_type === 'RAW_MATERIAL')     return 'RM';
+    return 'RM'; // default for UNKNOWN (SAP type not in parent_child)
+  }
+
+  private rebuildColumns() {
+    const batches = Object.values(this.BATCHES);
+    const stageLabel: Record<string, string> = {
+      RM: 'RAW MATERIAL',
+      SF: 'SEMIFINISHED',
+      PM: 'PACK MATERIAL',
+      FG: 'FINISHED GOOD'
+    };
+    this.COLUMNS = STAGE_FLOW.map((stage, i) => ({
+      label: stageLabel[stage],
+      x: 60 + i * 270,
+      ids: batches.filter(b => b.stage === stage).map(b => b.id)
+    }));
   }
 
   ngAfterViewInit() {}
@@ -316,8 +531,9 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
       });
     });
     const allIds = this.COLUMNS.flatMap(c => c.ids);
-    this.canvasW = 600 + NODE_W + 100;
-    this.canvasH = Math.max(...allIds.map(id => (this.nodePositions[id]?.y ?? 0) + NODE_H)) + 80;
+    const maxX = this.COLUMNS.length ? Math.max(...this.COLUMNS.map(c => c.x)) : 60;
+    this.canvasW = maxX + NODE_W + 120;
+    this.canvasH = (allIds.length ? Math.max(...allIds.map(id => (this.nodePositions[id]?.y ?? 0) + NODE_H)) : 220) + 80;
   }
 
   /* ── Connectors ── */
@@ -343,8 +559,6 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
           strokeWidth: child.status === 'fail' ? '2' : '1.5',
           strokeOpacity: child.status === 'fail' ? '0.7' : '0.3',
           strokeDasharray: child.status === 'fail' ? '4 3' : child.status === 'pend' ? '3 3' : 'none',
-          animPath: child.status === 'pass' ? d : null,
-          animated: child.status === 'pass',
           from: pid, to: cid
         });
       });
@@ -359,7 +573,24 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     this.detailBatch = b;
     this.detailQcEntries = Object.entries(b.qc).map(([key, val]) => ({ key, val }));
     this.detailLineage = this.buildLineage(id);
+    this.detailParents = Object.entries(this.BATCHES)
+      .filter(([, p]) => p.children.includes(id))
+      .map(([pid]) => pid);
     this.detailVisible = true;
+  }
+
+  get parentBatchesLabel(): string {
+    const stage = this.detailBatch?.stage ?? '';
+    const prev = this.sideTargetStage(stage, 'left');
+    if (prev) return `// Related ${this.stageNames[prev] ?? prev}`;
+    return "// Parent Batches";
+  }
+
+  get childBatchesLabel(): string {
+    const stage = this.detailBatch?.stage ?? '';
+    const next = this.sideTargetStage(stage, 'right');
+    if (next) return `// Related ${this.stageNames[next] ?? next}`;
+    return "// Child Batches";
   }
 
   private buildLineage(id: string): string[] {
@@ -376,6 +607,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   closeDetail() {
     this.detailVisible = false;
     this.selectedId = null;
+    this.detailParents = [];
   }
 
   isSelected(id: string)    { return this.selectedId === id; }
@@ -399,6 +631,44 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     });
     if (related.has(c.from) && related.has(c.to)) return { opacity: '0.9', width: '2' };
     return { opacity: '0.05', width: c.strokeWidth };
+  }
+
+  canUseSide(b: BatchNode, side: ExpandSide): boolean {
+    return this.sideTargetStage(b.stage, side) !== null;
+  }
+
+  isExpandedSide(id: string, side: ExpandSide): boolean {
+    return this.expandedKeys.has(this.expansionKey(id, side));
+  }
+
+  isExpandingSide(id: string, side: ExpandSide): boolean {
+    return this.expandingKeys.has(this.expansionKey(id, side));
+  }
+
+  sideButtonLabel(id: string, side: ExpandSide): string {
+    if (this.isExpandingSide(id, side)) return '...';
+    return this.isExpandedSide(id, side) ? '-' : '+';
+  }
+
+  nodeSideTitle(b: BatchNode, side: ExpandSide): string {
+    const target = this.sideTargetStage(b.stage, side);
+    const targetName = target ? (this.stageNames[target] ?? target) : '';
+    return `${this.isExpandedSide(b.id, side) ? 'Collapse' : 'Expand'} ${targetName}`;
+  }
+
+  private expansionKey(id: string, side: ExpandSide): string {
+    return `${id}:${side}`;
+  }
+
+  private sideTargetStage(stage: string | undefined, side: ExpandSide): string | null {
+    const normalized = this.normalizeStage(stage);
+    return normalized ? (SIDE_TARGETS[normalized][side] ?? null) : null;
+  }
+
+  private normalizeStage(stage: string | undefined): StageKey | null {
+    if (!stage) return null;
+    const key = String(stage).trim().toUpperCase().replace(/[\s-]+/g, '_');
+    return STAGE_ALIASES[key] ?? null;
   }
 
   /* ── Batch list ── */
@@ -432,6 +702,9 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   setView(v: 'tree' | 'flat') { this.currentView = v; }
   expandAll()  {}
   collapseAll(){}
+
+  goToTrends() { this.router.navigate(['/trends']); }
+
   exportTree() {
     const blob = new Blob([JSON.stringify(this.BATCHES, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -439,8 +712,6 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     a.download = 'genealogy-FG-00441.json';
     a.click();
   }
-
-  filterByStage(code: string) { this.updateBatchList(code); }
 
   /* ── Status bar ── */
   private computeStatusBar() {
@@ -454,13 +725,6 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     };
   }
 
-  private computeLegendCounts() {
-    const all = Object.values(this.BATCHES);
-    this.stageLegend.forEach(l => {
-      l.count = all.filter(b => b.stage === l.code).length;
-    });
-  }
-
   /* ── Helpers ── */
   get batchesByStage(): Record<string, BatchNode[]> {
     const groups: Record<string, BatchNode[]> = { FG:[], SF:[], PM:[], RM:[] };
@@ -469,11 +733,16 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   }
 
   nodeColor(b: BatchNode)  { return STAGE_COLORS[b.stage] ?? '#607d8b'; }
+  hasQC(b: BatchNode)      { return b.testTotal != null && b.testTotal > 0 && b.qc['pass_rate'] != null; }
   avgQC(b: BatchNode)      {
-    const vals = Object.values(b.qc);
-    return vals.length ? Math.round(vals.reduce((a,c) => a+c, 0) / vals.length) : 0;
+    return this.hasQC(b) ? b.qc['pass_rate'] : null;
   }
-  qcColor(v: number)       { return v < 75 ? 'var(--fail)' : v < 88 ? 'var(--hold)' : 'var(--pass)'; }
+  qcLabel(b: BatchNode)    { const v = this.avgQC(b); return v == null ? 'N/A' : `${v}%`; }
+  qcProgressValue(b: BatchNode) { return this.avgQC(b) ?? 0; }
+  qcColor(v: number | null) {
+    if (v == null) return 'var(--text-dim)';
+    return v < 75 ? 'var(--fail)' : v < 88 ? 'var(--hold)' : 'var(--pass)';
+  }
   statusDotColor(s: string){ const m: Record<string,string> = { pass:'var(--pass)',fail:'var(--fail)',hold:'var(--hold)',pend:'var(--pend)' }; return m[s] ?? 'var(--text-dim)'; }
 
   nodeIds() { return Object.keys(this.BATCHES); }
@@ -481,59 +750,330 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
 
   spacer(n: number): number[] { return Array(n).fill(0); }
 
-  /* ── Batch query (left panel) ── */
-  filterProducts(event: { query: string }) {
-    const applyFilter = (list: string[]) => {
-      const q = event.query.toLowerCase();
-      this.filteredProductSuggestions = list
-        .filter(c => !q || c.toLowerCase().includes(q))
-        .slice(0, 50);
-    };
-    if (this.cachedProducts) {
-      applyFilter(this.cachedProducts);
-    } else {
-      this.svc.getProducts().subscribe({ next: list => {
-        this.cachedProducts = list;
-        applyFilter(list);
-      }});
-    }
+  /* ── Product / batch filter panels ── */
+  openBatchFilter() {
+    this.loadFilterData();
+    this.panelLevel = 1;
+    this.selectedType = null;
+    this.selectedProduct = null;
   }
 
-  applyBatchQuery() {
-    if (!this.batchQueryFilter.productCode) return;
-    this.batchQueryLoading = true;
-    this.batchQueryResults = [];
-    const from = this.batchQueryFilter.startDate?.toISOString().slice(0, 10);
-    const to   = this.batchQueryFilter.endDate?.toISOString().slice(0, 10);
-    this.svc.getBatches(this.batchQueryFilter.productCode, from, to).subscribe({
-      next: batches => { this.batchQueryResults = batches; this.batchQueryLoading = false; },
-      error: () => { this.batchQueryLoading = false; }
+  private loadFilterData() {
+    if (this.filterDataLoaded) return;
+    this.filterDataLoaded = true;
+    this.svc.getPlants().subscribe({
+      next: plants => {
+        this.plants = plants;
+        this.loadProductsForPlant(this.selectedPlantSk);
+      },
+      error: () => this.loadProductsForPlant(this.selectedPlantSk)
+    });
+    this.svc.getProductNames(this.selectedPlantSk).subscribe({
+      next: names => this.productNames = names
     });
   }
 
-  loadBatchFromQuery(batchNo: string) {
-    this.liveBatchNo = batchNo;
-    this.router.navigate([], { queryParams: { batch: batchNo }, replaceUrl: true });
-    this.loadFromBackend(batchNo);
+  selectedPlantName(): string {
+    const p = this.plants.find(x => x.plant_sk === this.selectedPlantSk);
+    return p ? p.plant_name : '';
   }
 
-  clearBatchQuery() {
-    this.batchQueryResults = [];
-    this.batchQueryFilter = { productCode: '', startDate: null, endDate: null };
-    this.showBatchQuery = false;
+  onPlantChange() {
+    this.selectedType = null;
+    this.selectedProduct = null;
+    this.displayedProducts = [];
+    this.productBatches = [];
+    this.loadProductsForPlant(this.selectedPlantSk);
+    this.svc.getProductNames(this.selectedPlantSk).subscribe({
+      next: names => this.productNames = names
+    });
   }
 
-  batchStatusColor(status: string): string {
-    const m: Record<string, string> = {
-      released: 'var(--pass)', rejected: 'var(--fail)',
-      quarantine: 'var(--hold)', in_process: 'var(--pend)'
+  private loadProductsForPlant(plantSk: number) {
+    const plant = this.plants.find(p => p.plant_sk === plantSk);
+    if (plant) {
+      this.totalProducts = plant.total_count;
+      this.typeCards = plant.types.map(paramValue => {
+        const paramName = plant.type_param_names?.[paramValue] ?? 'RM';
+        const style = PARAM_NAME_STYLE[paramName] ?? PARAM_NAME_STYLE['RM'];
+        return {
+          id: paramValue,
+          label: paramValue,
+          fullLabel: style.fullLabel,
+          paramName,
+          icon: style.icon,
+          color: style.color,
+          bgColor: style.bgColor,
+          count: plant.type_counts[paramValue] ?? 0,
+        };
+      });
+    }
+
+    this.svc.getProductTypes(plantSk).subscribe({
+      next: typeMap => {
+        this.productsByType = {};
+        for (const code of Object.keys(typeMap)) {
+          const bucket = typeMap[code];
+          if (!this.productsByType[bucket]) this.productsByType[bucket] = [];
+          this.productsByType[bucket].push(code);
+        }
+      }
+    });
+  }
+
+  selectType(tc: TypeCard) {
+    this.selectedType = tc;
+    this.selectedProduct = null;
+    this.productBatches = [];
+    this.productSearch = '';
+    this.panelLevel = 2;
+    this.applyDateFilter();
+  }
+
+  filterProductList() {
+    if (!this.selectedType) return;
+    const q = this.productSearch.toLowerCase();
+    const base = this.productsByType[this.selectedType.id] || [];
+    this.displayedProducts = q ? base.filter(p => p.toLowerCase().includes(q)) : [...base];
+  }
+
+  setPreset(p: 'quarterly' | 'halfyearly' | 'annual' | 'custom') {
+    this.datePreset = p;
+    if (p !== 'custom') this.applyDateFilter();
+  }
+
+  onCustomDateChange() {
+    if (this.customFrom && this.customTo) this.applyDateFilter();
+  }
+
+  openPicker(input: HTMLInputElement) {
+    try { (input as any).showPicker(); } catch { input.focus(); }
+  }
+
+  private getDateRange(): { start: string; end: string } {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const sub = (months: number) => {
+      const d = new Date(now);
+      d.setMonth(d.getMonth() - months);
+      return d;
     };
-    return m[status] ?? 'var(--text-dim)';
+    switch (this.datePreset) {
+      case 'quarterly': return { start: fmt(sub(3)), end: fmt(now) };
+      case 'halfyearly': return { start: fmt(sub(6)), end: fmt(now) };
+      case 'annual': return { start: fmt(sub(12)), end: fmt(now) };
+      case 'custom': return { start: this.customFrom, end: this.customTo };
+    }
+  }
+
+  applyDateFilter() {
+    const { start, end } = this.getDateRange();
+    const s = (this.datePreset === 'custom' && !start) ? undefined : start;
+    const e = (this.datePreset === 'custom' && !end) ? undefined : end;
+
+    this.productsLoading = true;
+    this.svc.getProductTypesByDate(this.selectedPlantSk, s, e).subscribe({
+      next: typeMap => {
+        this.productsByType = {};
+        for (const code of Object.keys(typeMap)) {
+          const bucket = typeMap[code];
+          if (!this.productsByType[bucket]) this.productsByType[bucket] = [];
+          this.productsByType[bucket].push(code);
+        }
+
+        let total = 0;
+        this.typeCards = this.typeCards.map(tc => {
+          const count = (this.productsByType[tc.id] || []).length;
+          total += count;
+          return { ...tc, count };
+        });
+        this.totalProducts = total;
+        this.productsLoading = false;
+
+        if (this.selectedType) {
+          this.productSearch = '';
+          this.displayedProducts = [...(this.productsByType[this.selectedType.id] || [])];
+        }
+
+        if (this.selectedProduct) this.fetchBatches(this.selectedProduct);
+      },
+      error: () => { this.productsLoading = false; }
+    });
+  }
+
+  selectProduct(code: string) {
+    this.selectedProduct = code;
+    this.panelLevel = 3;
+    this.fetchBatches(code);
+  }
+
+  private fetchBatches(code: string) {
+    this.productBatches = [];
+    this.batchesLoading = true;
+    this.batchesError = false;
+    const { start, end } = this.getDateRange();
+    const s = (this.datePreset === 'custom' && !start) ? undefined : start;
+    const e = (this.datePreset === 'custom' && !end) ? undefined : end;
+    this.svc.getBatches(code, s, e).subscribe({
+      next: batches => { this.productBatches = batches; this.batchesLoading = false; },
+      error: () => { this.batchesLoading = false; this.batchesError = true; }
+    });
+  }
+
+  loadBatchFromFilter(summary: BatchSummary) {
+    const graphId = this.graphIdForSummary(summary);
+    this.liveBatchNo = graphId;
+    this.router.navigate([], { queryParams: { batch: graphId }, replaceUrl: true });
+    this.showSingleBatch(summary, graphId);
+    this.closePanels();
+  }
+
+  private graphIdForSummary(summary: BatchSummary): string {
+    return `${summary.product_code}||${summary.batch_no}`;
+  }
+
+  private showSingleBatch(summary: BatchSummary, graphId: string) {
+    const statusMap: Record<string, string> = { released:'pass', rejected:'fail', quarantine:'hold', in_process:'pend' };
+    this.BATCHES = {
+      [graphId]: {
+        id: graphId,
+        name: this.productNames[summary.product_code] ?? summary.product_code,
+        stage: this.stageFromFilterSelection(summary.product_code),
+        qty: summary.batch_size != null ? `${summary.batch_size} kg` : '—',
+        status: statusMap[summary.status] ?? 'pend',
+        supplier: '—',
+        exp: (summary.batch_date ?? summary.production_date ?? '').slice(0, 10) || '—',
+        lot: '—',
+        site: '—',
+        coa: '—',
+        qc: {},
+        children: []
+      }
+    };
+    this.expandedKeys = new Set<string>();
+    this.expandingKeys = new Set<string>();
+    this.expansionAdded = new Map();
+    this.expansionLinks = new Map();
+    this.currentView = 'tree';
+    this.selectedId = null;
+    this.detailVisible = false;
+    this.rebuildColumns();
+    this.initLayout();
+  }
+
+  private stageFromFilterSelection(productCode: string): string {
+    const paramName = this.selectedType?.paramName;
+    if (paramName === 'FG') return 'FG';
+    if (paramName === 'SFG') return 'SF';
+    if (paramName === 'PM') return 'PM';
+    if (paramName === 'RM') return 'RM';
+    if (String(productCode).startsWith('5')) return 'FG';
+    if (String(productCode).startsWith('4')) return 'SF';
+    return 'RM';
+  }
+
+  private collapseNodeSide(id: string, side: ExpandSide) {
+    const rootKey = this.expansionKey(id, side);
+    const keysToCollapse = this.getExpansionKeysToCollapse(rootKey);
+
+    for (const key of keysToCollapse) {
+      for (const link of this.expansionLinks.get(key) ?? []) this.removeVisualLink(link.from, link.to);
+    }
+
+    const nodesToRemove = new Set<string>();
+    for (const key of keysToCollapse) {
+      for (const node of this.expansionAdded.get(key) ?? []) nodesToRemove.add(node);
+    }
+    for (const node of nodesToRemove) {
+      if (node !== this.liveBatchNo && !this.isNodeReferenced(node)) delete this.BATCHES[node];
+    }
+
+    const nextExpanded = new Set(this.expandedKeys);
+    const nextExpanding = new Set(this.expandingKeys);
+    for (const key of keysToCollapse) {
+      nextExpanded.delete(key);
+      nextExpanding.delete(key);
+      this.expansionAdded.delete(key);
+      this.expansionLinks.delete(key);
+    }
+    this.expandedKeys = nextExpanded;
+    this.expandingKeys = nextExpanding;
+
+    if (this.selectedId && !this.BATCHES[this.selectedId]) {
+      this.selectedId = null;
+      this.detailVisible = false;
+    }
+    this.refreshTree();
+  }
+
+  private getExpansionKeysToCollapse(rootKey: string): string[] {
+    const result = new Set<string>([rootKey]);
+    const queue = [rootKey];
+    while (queue.length) {
+      const key = queue.shift()!;
+      for (const node of this.expansionAdded.get(key) ?? []) {
+        for (const otherKey of this.expansionAdded.keys()) {
+          if (!result.has(otherKey) && otherKey.startsWith(`${node}:`)) {
+            result.add(otherKey);
+            queue.push(otherKey);
+          }
+        }
+      }
+    }
+    return Array.from(result);
+  }
+
+  private isNodeReferenced(id: string): boolean {
+    return Object.values(this.BATCHES).some(b => b.children.includes(id) || b.id === id && b.children.length > 0);
+  }
+
+  private refreshTree() {
+    this.BATCHES = { ...this.BATCHES };
+    this.rebuildColumns();
+    this.computeLayout();
+    this.buildConnectors();
+    this.updateBatchList();
+    this.computeStatusBar();
+  }
+
+  backToTypes() {
+    this.panelLevel = 1;
+    this.selectedType = null;
+    this.selectedProduct = null;
+  }
+
+  backToProducts() {
+    this.panelLevel = 2;
+    this.selectedProduct = null;
+  }
+
+  closePanels() {
+    this.panelLevel = 0;
+    this.selectedType = null;
+    this.selectedProduct = null;
+  }
+
+  getBatchStageColor(batchNo: string): string {
+    const stage = batchNo.split('-')[0];
+    return this.STAGE_COLORS[stage] ?? '#607d8b';
+  }
+
+  badgeClass(s: string): string {
+    const lower = (s ?? '').toLowerCase();
+    if (['pass', 'passed', 'released', 'active'].includes(lower)) return 'badge-pass';
+    if (['fail', 'failed', 'rejected', 'discontinued'].includes(lower)) return 'badge-fail';
+    if (['hold', 'quarantine'].includes(lower)) return 'badge-hold';
+    return 'badge-pend';
   }
 
   /* ── Navigate to batch detail (CPP/CQA) ── */
   openBatchDetail(batchNo: string) {
-    this.router.navigate(['/batch', batchNo]);
+    this.router.navigate(['/batch', this.actualBatchNo(batchNo)]);
+  }
+
+  private actualBatchNo(id: string): string {
+    return id.includes('||') ? id.split('||')[1] : id;
   }
 
   goToDashboard() { this.router.navigate(['/']); }

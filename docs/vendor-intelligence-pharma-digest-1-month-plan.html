@@ -1,0 +1,1340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1 Month Execution Plan - Vendor Intelligence + Pharma Digest</title>
+  <style>
+    :root {
+      --ink: #162033;
+      --muted: #5f6b82;
+      --line: #d8e0ec;
+      --soft: #f6f8fb;
+      --brand: #0037d3;
+      --brand-soft: #e8eeff;
+      --green: #0b8043;
+      --amber: #a86200;
+      --red: #b3261e;
+      --purple: #6a1b9a;
+      --dark: #101827;
+      --card: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #eef2f7;
+      color: var(--ink);
+      font: 14px/1.55 "Segoe UI", Arial, sans-serif;
+    }
+
+    header {
+      padding: 34px 42px 28px;
+      color: #fff;
+      background: #071633;
+      border-bottom: 5px solid var(--brand);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    header p {
+      margin: 0;
+      max-width: 1180px;
+      color: #dce6ff;
+      font-size: 15px;
+    }
+
+    .meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 999px;
+      padding: 5px 10px;
+      color: #e8eeff;
+      background: rgba(255,255,255,.06);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 22px;
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 22px;
+    }
+
+    nav {
+      position: sticky;
+      top: 16px;
+      align-self: start;
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(12,22,44,.08);
+    }
+
+    nav h2 {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 8px;
+      color: var(--ink);
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    nav a:hover {
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    main {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(12,22,44,.06);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      color: #0b1c3d;
+      font-size: 22px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 24px 0 10px;
+      color: #10254b;
+      font-size: 16px;
+    }
+
+    h4 {
+      margin: 16px 0 8px;
+      color: #25334e;
+      font-size: 14px;
+    }
+
+    p { margin: 0 0 12px; }
+
+    ul, ol {
+      margin: 8px 0 14px 22px;
+      padding: 0;
+    }
+
+    li { margin: 4px 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      background: #fff;
+      font-size: 13px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 9px 10px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #edf2fb;
+      color: #1a2b4f;
+      font-weight: 800;
+    }
+
+    code, pre {
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    code {
+      background: #eef2f7;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    pre {
+      margin: 10px 0 18px;
+      padding: 14px;
+      overflow: auto;
+      color: #e8edf8;
+      background: var(--dark);
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    pre code {
+      display: block;
+      color: #e8edf8;
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 12px 14px;
+      background: #f4f7fc;
+      color: #10254b;
+      font-weight: 800;
+    }
+
+    details .body { padding: 14px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--soft);
+    }
+
+    .card h3, .card h4 { margin-top: 0; }
+
+    .note {
+      margin: 14px 0;
+      padding: 12px 14px;
+      border-left: 4px solid var(--brand);
+      border-radius: 0 8px 8px 0;
+      background: var(--brand-soft);
+    }
+
+    .warn {
+      border-left-color: var(--amber);
+      background: #fff6e8;
+    }
+
+    .risk {
+      color: #241032;
+      border-left-color: var(--purple);
+      background: #fbf7ff;
+      border-top: 1px solid #d8b8ef;
+      border-right: 1px solid #d8b8ef;
+      border-bottom: 1px solid #d8b8ef;
+    }
+
+    .tag {
+      display: inline-block;
+      margin: 1px 3px 1px 0;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eef2f7;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .tag.ok { color: var(--green); background: #e9f6ee; }
+    .tag.warn { color: var(--amber); background: #fff1d8; }
+    .tag.bad { color: var(--red); background: #fdecea; }
+    .tag.risk { color: #fff; background: var(--purple); }
+
+    .small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .toc-label {
+      display: inline-block;
+      width: 28px;
+      color: var(--brand);
+      font-weight: 900;
+    }
+
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+      nav { position: static; max-height: none; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      header { color: #111; background: #fff; border-bottom: 2px solid #111; }
+      header p, .pill { color: #333; border-color: #999; background: #fff; }
+      .layout { display: block; padding: 0; }
+      nav { display: none; }
+      section { box-shadow: none; margin: 12px 0; border-color: #999; break-inside: avoid; }
+      pre { color: #111; background: #f4f4f4; border: 1px solid #bbb; white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>1 Month Execution Plan: Vendor Intelligence + Pharma Digest Collaboration</h1>
+    <p>
+      Four-week backend execution plan to connect internal Genealogy vendor performance with Caliber Pharma Digest
+      external risk signals. This plan is limited to Vendor Intelligence, Digest ingestion/NLP, entity matching,
+      risk signal generation, scoring, recommendations, and API-ready outputs.
+    </p>
+    <div class="meta">
+      <span class="pill">Duration: 1 month / 4 weeks</span>
+      <span class="pill">Scope: Vendor Intelligence + Pharma Digest only</span>
+      <span class="pill">Primary stack: FastAPI + DuckDB/parquet-derived analytics</span>
+      <span class="pill">Prepared: 2026-05-06</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav>
+      <h2>Plan Index</h2>
+      <a href="#summary"><span class="toc-label">01</span>Executive Summary</a>
+      <a href="#scope"><span class="toc-label">02</span>Scope And Non-Scope</a>
+      <a href="#architecture"><span class="toc-label">03</span>Target Architecture</a>
+      <a href="#data"><span class="toc-label">04</span>Data Sources</a>
+      <a href="#week1"><span class="toc-label">W1</span>Week 1</a>
+      <a href="#week2"><span class="toc-label">W2</span>Week 2</a>
+      <a href="#week3"><span class="toc-label">W3</span>Week 3</a>
+      <a href="#week4"><span class="toc-label">W4</span>Week 4</a>
+      <a href="#apis"><span class="toc-label">05</span>APIs</a>
+      <a href="#tables"><span class="toc-label">06</span>Tables</a>
+      <a href="#jobs"><span class="toc-label">07</span>Jobs</a>
+      <a href="#tests"><span class="toc-label">08</span>Testing</a>
+      <a href="#acceptance"><span class="toc-label">09</span>Acceptance Gates</a>
+      <a href="#risks"><span class="toc-label">10</span>Risks And Decisions</a>
+    </nav>
+
+    <main>
+      <section id="summary">
+        <h2>01. Executive Summary</h2>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Goal</h3>
+            <p>
+              Build a working backend MVP that scores vendors using internal Genealogy quality and supply evidence,
+              then adjusts risk using approved external signals from Caliber Pharma Digest.
+            </p>
+          </div>
+          <div class="card">
+            <h3>End Of Month Output</h3>
+            <ul>
+              <li>Vendor score summary API.</li>
+              <li>Vendor material performance API.</li>
+              <li>Failed material and impacted batch API.</li>
+              <li>Digest article ingestion prototype.</li>
+              <li>NLP entity extraction and matching workflow.</li>
+              <li>External risk signal API.</li>
+              <li>Recommendation API with explainable reason codes.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Success Definition</h3>
+            <p>
+              For a selected vendor, the backend can explain: what materials were supplied, which lots/tests failed,
+              which SFG/FG batches were impacted, which Digest articles matched the vendor/material, and why the
+              recommendation is Recommended, Monitor, Audit Required, High Risk, or Blocked Candidate.
+            </p>
+          </div>
+        </div>
+
+        <h3>Month-Level Deliverables</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Deliverable</th>
+              <th>Description</th>
+              <th>Owner</th>
+              <th>Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vendor intelligence derived data layer</td>
+              <td>Vendor/material supply, failed test summary, impact summary, and score snapshots.</td>
+              <td>Backend + Data Engineering</td>
+              <td>End of Week 2</td>
+            </tr>
+            <tr>
+              <td>Pharma Digest collaboration pipeline</td>
+              <td>Article ingestion, NLP extraction, entity matching, and external risk signal generation.</td>
+              <td>Backend + NLP/Data Engineering</td>
+              <td>End of Week 3</td>
+            </tr>
+            <tr>
+              <td>Integrated scoring and recommendation APIs</td>
+              <td>Internal risk + approved external risk combined into score and recommendation.</td>
+              <td>Backend</td>
+              <td>End of Week 4</td>
+            </tr>
+            <tr>
+              <td>QA validation pack</td>
+              <td>Golden datasets, API contract tests, score examples, false-positive review cases.</td>
+              <td>QA + Backend</td>
+              <td>End of Week 4</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="scope">
+        <h2>02. Scope And Non-Scope</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>In Scope</h3>
+            <ul>
+              <li>Vendor normalization from current batch/vendor data.</li>
+              <li>Vendor -> material supply history.</li>
+              <li>Material lot pass/fail and failed test aggregation.</li>
+              <li>Vendor impact tracing to SFG and FG batches.</li>
+              <li>Vendor score from internal data and Digest risk.</li>
+              <li>Digest article ingestion from Caliber Pharma Digest.</li>
+              <li>NLP extraction of vendor, company, material, risk keywords, event types.</li>
+              <li>Fuzzy matching against Genealogy vendor/material master data.</li>
+              <li>Human review flag for uncertain or severe NLP matches.</li>
+              <li>External risk signals and explainable vendor recommendations.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Out Of Scope For This Month</h3>
+            <ul>
+              <li>Full dashboard UI implementation.</li>
+              <li>Enterprise-wide risk register workflow beyond score-linked external risk signal fields.</li>
+              <li>Automatic vendor blocking without human approval.</li>
+              <li>SMS/email dispatch production integration.</li>
+              <li>Procurement system integration.</li>
+              <li>Model training from scratch for NLP. Use rules/dictionaries/lightweight models first.</li>
+              <li>Multi-plant enterprise rollup unless current plant data is stable first.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="note warn">
+          Important rule: Digest NLP signals can be shown as pending immediately, but high/critical signals must be
+          reviewed before they create a major vendor score penalty.
+        </div>
+      </section>
+
+      <section id="architecture">
+        <h2>03. Target Architecture</h2>
+        <h3>Backend Module Layout</h3>
+        <pre><code>backend/app/vendor_intelligence/
+  __init__.py
+  models.py                 # DTOs and internal dataclasses
+  normalization.py          # vendor/material normalization and aliases
+  aggregation.py            # vendor/material supply aggregation
+  failure_analysis.py       # failed test and repeated failure logic
+  impact_analysis.py        # failed material -> SFG/FG impact
+  digest_ingestion.py       # Caliber Pharma Digest fetch/dedupe/storage
+  digest_nlp.py             # entity/risk extraction
+  entity_matching.py        # Digest entity -> Genealogy master matching
+  risk_signals.py           # external risk signal creation
+  scoring.py                # 0-100 scoring engine
+  recommendations.py        # recommendation rules and explanations
+  jobs.py                   # scheduled/background job entry points
+
+backend/app/routers/vendor_intelligence.py
+  # REST APIs under /api/vendor-intelligence</code></pre>
+
+        <h3>Processing Flow</h3>
+        <ol>
+          <li>Read current Genealogy data: batch, product, parent-child, test result, QAMS.</li>
+          <li>Normalize vendor names and material codes.</li>
+          <li>Aggregate vendor material supply and lot history.</li>
+          <li>Summarize failed tests and repeated failed material patterns.</li>
+          <li>Trace failed materials into impacted SFG/FG batches.</li>
+          <li>Ingest Digest articles and extract vendor/material/risk entities.</li>
+          <li>Match Digest entities to internal vendor/material master data.</li>
+          <li>Create external risk signals with confidence and review status.</li>
+          <li>Calculate vendor score and recommendation using internal + approved external risk.</li>
+          <li>Serve APIs for dashboard, graph, QA review, and PM validation.</li>
+        </ol>
+
+        <h3>Collaboration Boundary</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Vendor Intelligence Owns</th>
+              <th>Pharma Digest Pipeline Owns</th>
+              <th>Shared Contract</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vendor score, material performance, failed tests, impacted batches, recommendations.</td>
+              <td>Article ingestion, text cleaning, entity extraction, event classification.</td>
+              <td><code>external_risk_signal</code> records linked to <code>vendor_id</code> and/or <code>material_code</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="data">
+        <h2>04. Data Sources</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Current Location</th>
+              <th>Use In This Month</th>
+              <th>Key Risk</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vendor and material lot data</td>
+              <td><code>backend/Data/Batch_Detail.parquet</code></td>
+              <td>Vendor name, batch number, product code, lot quantity, batch/manufacturing date.</td>
+              <td>Vendor aliases and null vendor names.</td>
+            </tr>
+            <tr>
+              <td>Material/product master</td>
+              <td><code>backend/Data/PRODUCT.parquet</code></td>
+              <td>Product/material name, type, group, RM/PM/SFG/FG classification.</td>
+              <td>Missing material criticality; add config default.</td>
+            </tr>
+            <tr>
+              <td>Genealogy relationships</td>
+              <td><code>backend/Data/Parent_Child.parquet</code></td>
+              <td>Vendor material -> product/SFG/FG impact tracing.</td>
+              <td>Same batch number used by multiple product codes; use <code>product_code||batch_no</code>.</td>
+            </tr>
+            <tr>
+              <td>Test results</td>
+              <td><code>backend/Data/test_result.parquet</code></td>
+              <td>Pass/fail, OOS flags, failed test count, quality pass rate.</td>
+              <td>Not every batch has tests; show evidence level.</td>
+            </tr>
+            <tr>
+              <td>Quality events</td>
+              <td><code>backend/Data/QAMS.parquet</code></td>
+              <td>Deviation/CAPA/change-control signal where linked to batches.</td>
+              <td>Some records may not have batch number.</td>
+            </tr>
+            <tr>
+              <td>Caliber Pharma Digest</td>
+              <td>Website/API/RSS to be confirmed</td>
+              <td>External news risk: warnings, recalls, contamination, shortages, regulatory action.</td>
+              <td>Access method and false positives.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="week1">
+        <h2>Week 1: Foundation, Data Contracts, And Vendor Supply Base</h2>
+        <div class="note">
+          Week 1 goal: make Vendor Intelligence read current Genealogy data reliably and create the first vendor/material supply dataset.
+        </div>
+
+        <h3>Day-by-Day Execution</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Backend/Data Tasks</th>
+              <th>Pharma Digest Tasks</th>
+              <th>QA/Validation</th>
+              <th>Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Day 1</td>
+              <td>Create module skeleton, router, config flags, and job run model.</td>
+              <td>Confirm Digest access method: API, RSS, sitemap, or controlled page fetch.</td>
+              <td>List 5 sample vendors and 5 sample materials from current data.</td>
+              <td>Module skeleton and confirmed source assumptions.</td>
+            </tr>
+            <tr>
+              <td>Day 2</td>
+              <td>Implement vendor normalization: trim, uppercase key, remove null strings, create deterministic vendor_id hash.</td>
+              <td>Define article schema: title, url, published_at, body_text, article_hash, tags.</td>
+              <td>Validate duplicate vendor names and alias candidates.</td>
+              <td>Vendor normalization function and tests.</td>
+            </tr>
+            <tr>
+              <td>Day 3</td>
+              <td>Build vendor-material supply aggregation from Batch_Detail + PRODUCT.</td>
+              <td>Prepare Digest ingestion interface with stub/sample articles if source is not available yet.</td>
+              <td>Compare lot counts against raw parquet samples.</td>
+              <td><code>vendor_material_performance</code> v0 rows.</td>
+            </tr>
+            <tr>
+              <td>Day 4</td>
+              <td>Add material classification RM/PM/SFG/FG using plant material mapping.</td>
+              <td>Create risk taxonomy: recall, warning letter, contamination, shortage, regulatory action, quality issue.</td>
+              <td>Validate product type mapping for FERT/HALB/ROH/VERP.</td>
+              <td>Material supply view by RM/PM.</td>
+            </tr>
+            <tr>
+              <td>Day 5</td>
+              <td>Add APIs for vendor list and vendor material supply.</td>
+              <td>Finalize Digest extraction fields and matching confidence thresholds.</td>
+              <td>API smoke tests and sample response review with PM/QA.</td>
+              <td>Week 1 API demo.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Week 1 Deliverables</h3>
+        <ul>
+          <li><code>GET /api/vendor-intelligence/vendors</code></li>
+          <li><code>GET /api/vendor-intelligence/vendors/{vendor_id}/materials</code></li>
+          <li>Vendor normalization and alias strategy.</li>
+          <li>Vendor material supply base with lot count, quantity, first/latest supply date.</li>
+          <li>Digest article schema and risk taxonomy approved.</li>
+        </ul>
+      </section>
+
+      <section id="week2">
+        <h2>Week 2: Internal Vendor Intelligence, Failures, Impact, And Base Scoring</h2>
+        <div class="note">
+          Week 2 goal: use current internal data to identify vendor failures, impacted batches, and create the first internal-only vendor score.
+        </div>
+
+        <h3>Day-by-Day Execution</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Backend/Data Tasks</th>
+              <th>Collaboration Tasks</th>
+              <th>QA/Validation</th>
+              <th>Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Day 6</td>
+              <td>Implement test result summarizer using PF columns, status fields, OOS flags, and actual batch number normalization.</td>
+              <td>Agree severity mapping for failed tests: critical, major, minor.</td>
+              <td>Validate known batches with test rows and no-test rows.</td>
+              <td>Batch-level test summary service.</td>
+            </tr>
+            <tr>
+              <td>Day 7</td>
+              <td>Join vendor material lots to test summaries; calculate pass rate, failed lot count, failed test count.</td>
+              <td>Define what counts as repeated failure: same vendor + material + failed test >= 2 lots.</td>
+              <td>Golden examples for failed and passed material lots.</td>
+              <td>Vendor failed material summary.</td>
+            </tr>
+            <tr>
+              <td>Day 8</td>
+              <td>Build impact tracer: failed RM -> SFG -> FG, failed PM -> FG; use compound IDs for shared batch numbers.</td>
+              <td>PM/QA review of impact graph semantics.</td>
+              <td>Validate with known sample like shared-batch DICLORAN examples.</td>
+              <td><code>vendor_failure_impact</code> v1.</td>
+            </tr>
+            <tr>
+              <td>Day 9</td>
+              <td>Implement internal score factors: quality pass rate, repeated failure, failed severity, impacted batches, supply consistency.</td>
+              <td>Confirm initial weights and score bands.</td>
+              <td>Unit tests for score factor math.</td>
+              <td>Internal-only vendor scoring engine.</td>
+            </tr>
+            <tr>
+              <td>Day 10</td>
+              <td>Add APIs for failed materials, impacted batches, and score summary.</td>
+              <td>Review score explanations with QA/procurement stakeholders.</td>
+              <td>API contract tests and score trace review.</td>
+              <td>Week 2 internal intelligence demo.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Week 2 Deliverables</h3>
+        <ul>
+          <li><code>GET /api/vendor-intelligence/vendors/{vendor_id}/score</code> internal-only.</li>
+          <li><code>GET /api/vendor-intelligence/vendors/{vendor_id}/failed-materials</code></li>
+          <li><code>GET /api/vendor-intelligence/vendors/{vendor_id}/impact</code></li>
+          <li>Repeated failed material logic.</li>
+          <li>Impacted SFG/FG batch tracing.</li>
+          <li>Score explanation with factor-level raw metrics.</li>
+        </ul>
+
+        <h3>Internal Score Formula For Week 2</h3>
+        <pre><code>internal_vendor_score =
+  quality_pass_rate_score * 0.35 +
+  repeated_failure_score  * 0.20 +
+  failed_test_score       * 0.15 +
+  impacted_batch_score    * 0.20 +
+  supply_consistency      * 0.10</code></pre>
+      </section>
+
+      <section id="week3">
+        <h2>Week 3: Pharma Digest Ingestion, NLP Matching, And External Risk Signals</h2>
+        <div class="note risk">
+          Week 3 goal: connect Digest articles to internal vendors/materials and generate explainable external risk signals.
+        </div>
+
+        <h3>Day-by-Day Execution</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Pharma Digest Tasks</th>
+              <th>Vendor Intelligence Tasks</th>
+              <th>QA/Review</th>
+              <th>Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Day 11</td>
+              <td>Implement article ingestion: fetch, parse, clean, hash, dedupe, store.</td>
+              <td>Expose vendor/material dictionaries for matching.</td>
+              <td>Validate 10 sample articles: title, date, body extraction.</td>
+              <td><code>pharma_digest_article</code> table populated.</td>
+            </tr>
+            <tr>
+              <td>Day 12</td>
+              <td>Implement risk keyword extraction and event classification.</td>
+              <td>Map event types to score penalties and severity.</td>
+              <td>Review false positives for keywords like "recall" in non-risk context.</td>
+              <td>Article event type and risk keyword output.</td>
+            </tr>
+            <tr>
+              <td>Day 13</td>
+              <td>Implement entity extraction: vendor/company/material mentions using dictionary + NER/rules.</td>
+              <td>Add vendor/material alias matching support.</td>
+              <td>Measure extraction precision on sample articles.</td>
+              <td><code>nlp_entity_extraction</code> rows.</td>
+            </tr>
+            <tr>
+              <td>Day 14</td>
+              <td>Implement entity matching confidence: exact, alias, fuzzy, context-window score.</td>
+              <td>Check whether matched vendor/material has internal failures, score weakness, or impact.</td>
+              <td>Ambiguous matches routed to review status <code>PENDING</code>.</td>
+              <td>Matched entities with confidence and review status.</td>
+            </tr>
+            <tr>
+              <td>Day 15</td>
+              <td>Create external risk signals from matched/approved entities.</td>
+              <td>Link risk signal to vendor score factor but keep high-risk pending until approval.</td>
+              <td>Human review workflow smoke test.</td>
+              <td>Week 3 Digest collaboration demo.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Week 3 Deliverables</h3>
+        <ul>
+          <li><code>POST /api/vendor-intelligence/digest/ingest/run</code></li>
+          <li><code>GET /api/vendor-intelligence/digest/articles</code></li>
+          <li><code>GET /api/vendor-intelligence/digest/entities?review_status=PENDING</code></li>
+          <li><code>PATCH /api/vendor-intelligence/digest/entities/{entity_id}/review</code></li>
+          <li><code>GET /api/vendor-intelligence/vendors/{vendor_id}/digest-risk-signals</code></li>
+          <li>Risk taxonomy and event classification.</li>
+          <li>Entity matching confidence and false-positive handling.</li>
+        </ul>
+
+        <h3>NLP Matching Rules For MVP</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Match Type</th>
+              <th>Threshold</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Exact normalized vendor/material match</td>
+              <td>1.00</td>
+              <td>Auto-match; review only if event severity is critical.</td>
+            </tr>
+            <tr>
+              <td>Alias match</td>
+              <td>1.00</td>
+              <td>Auto-match if alias is approved.</td>
+            </tr>
+            <tr>
+              <td>Fuzzy vendor match</td>
+              <td>>= 0.92</td>
+              <td>Auto-match for low/medium risk; review for high/critical risk.</td>
+            </tr>
+            <tr>
+              <td>Fuzzy material match</td>
+              <td>>= 0.88</td>
+              <td>Review if top two candidates differ by less than 0.03.</td>
+            </tr>
+            <tr>
+              <td>Short name match</td>
+              <td>>= 0.97</td>
+              <td>Always review if entity text has fewer than 5 characters.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="week4">
+        <h2>Week 4: Integrated Scoring, Recommendations, APIs, Testing, And Release Candidate</h2>
+        <div class="note">
+          Week 4 goal: combine internal vendor intelligence with approved Digest signals and prepare an API-ready release candidate.
+        </div>
+
+        <h3>Day-by-Day Execution</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Backend Tasks</th>
+              <th>Pharma Digest Collaboration Tasks</th>
+              <th>QA/Validation</th>
+              <th>Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Day 16</td>
+              <td>Extend scoring formula with external Digest risk factor and pending/approved logic.</td>
+              <td>Finalize external signal severity penalties and decay rules.</td>
+              <td>Golden score tests with and without external signal.</td>
+              <td>Integrated score v1.</td>
+            </tr>
+            <tr>
+              <td>Day 17</td>
+              <td>Implement recommendation logic: Recommended, Conditionally Recommended, Monitor, Audit Required, High Risk, Blocked Candidate.</td>
+              <td>Add Digest reason codes into recommendation explanation.</td>
+              <td>Recommendation rule matrix tests.</td>
+              <td>Explainable recommendation API.</td>
+            </tr>
+            <tr>
+              <td>Day 18</td>
+              <td>Build dashboard-ready query APIs: score summary, material graph, failed materials, risk timeline.</td>
+              <td>Add article/evidence links into risk signal response.</td>
+              <td>API contract tests with UI/dashboard team.</td>
+              <td>Dashboard backend API bundle.</td>
+            </tr>
+            <tr>
+              <td>Day 19</td>
+              <td>Performance tuning: cache score snapshots, paginate large graphs, index/filter by vendor/material/year.</td>
+              <td>Batch reprocess sample Digest articles and measure matching quality.</td>
+              <td>Run top-vendor smoke suite and latency checks.</td>
+              <td>Performance and validation report.</td>
+            </tr>
+            <tr>
+              <td>Day 20</td>
+              <td>Finalize docs, error handling, job logs, and release checklist.</td>
+              <td>Finalize review workflow and open false-positive cases list.</td>
+              <td>End-to-end UAT: vendor -> failures -> Digest signal -> score -> recommendation.</td>
+              <td>Release candidate.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Week 4 Deliverables</h3>
+        <ul>
+          <li>Integrated vendor score with internal + approved external risk.</li>
+          <li>Recommendation engine with reason codes and explanation text.</li>
+          <li>Dashboard-ready APIs.</li>
+          <li>Background jobs for aggregation, Digest ingestion, NLP extraction, matching, risk signal generation, and scoring.</li>
+          <li>QA validation pack and release checklist.</li>
+        </ul>
+
+        <h3>Integrated Score Formula For Week 4</h3>
+        <pre><code>vendor_score =
+  quality_pass_rate_score       * 0.25 +
+  repeated_failure_score        * 0.15 +
+  failed_test_severity_score    * 0.12 +
+  impacted_batch_score          * 0.15 +
+  supply_consistency_score      * 0.08 +
+  year_over_year_trend_score    * 0.08 +
+  approved_digest_risk_score    * 0.12 +
+  evidence_quality_score        * 0.05</code></pre>
+      </section>
+
+      <section id="apis">
+        <h2>05. API Delivery Plan</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>API</th>
+              <th>Purpose</th>
+              <th>Due</th>
+              <th>Response Must Include</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>GET /api/vendor-intelligence/vendors</code></td>
+              <td>List normalized vendors.</td>
+              <td>Week 1</td>
+              <td>vendor_id, vendor_name, supplied_material_count, supplied_lot_count.</td>
+            </tr>
+            <tr>
+              <td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/materials</code></td>
+              <td>Material supply history for vendor.</td>
+              <td>Week 1</td>
+              <td>material_code, material_name, type, lot_count, first/latest supply date.</td>
+            </tr>
+            <tr>
+              <td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/score</code></td>
+              <td>Vendor score summary and factor explanation.</td>
+              <td>Week 2 internal, Week 4 integrated</td>
+              <td>score, band, factor scores, top risk factors, external risk contribution.</td>
+            </tr>
+            <tr>
+              <td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/failed-materials</code></td>
+              <td>Repeated failed materials and tests.</td>
+              <td>Week 2</td>
+              <td>material, failed_lot_count, failed_tests, severity, pattern_type.</td>
+            </tr>
+            <tr>
+              <td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/impact</code></td>
+              <td>Impacted SFG/FG batches.</td>
+              <td>Week 2</td>
+              <td>material_batch_no, SFG batch IDs, FG batch IDs, released flag.</td>
+            </tr>
+            <tr>
+              <td><code>POST /api/vendor-intelligence/digest/ingest/run</code></td>
+              <td>Manual Digest ingestion run.</td>
+              <td>Week 3</td>
+              <td>articles_seen, articles_created, duplicates, failed_urls.</td>
+            </tr>
+            <tr>
+              <td><code>GET /api/vendor-intelligence/digest/entities</code></td>
+              <td>NLP extracted entities and match status.</td>
+              <td>Week 3</td>
+              <td>entity_text, entity_type, matched_master_id, confidence, review_status.</td>
+            </tr>
+            <tr>
+              <td><code>PATCH /api/vendor-intelligence/digest/entities/{entity_id}/review</code></td>
+              <td>Approve/reject entity match.</td>
+              <td>Week 3</td>
+              <td>review_status, reviewer_id, reason, updated signal status.</td>
+            </tr>
+            <tr>
+              <td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/digest-risk-signals</code></td>
+              <td>External risk signals for vendor.</td>
+              <td>Week 3</td>
+              <td>article title/url, event type, severity, confidence, internal overlap, score penalty.</td>
+            </tr>
+            <tr>
+              <td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/recommendation</code></td>
+              <td>Final vendor recommendation.</td>
+              <td>Week 4</td>
+              <td>recommendation, score, reason codes, explanation, approval requirement.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Sample Integrated Score Response</h3>
+        <pre><code>{
+  "vendor_id": "VEN_8F65D2",
+  "vendor_name": "KANT POLYMERS",
+  "score": 76.4,
+  "band": "ACCEPTABLE",
+  "recommendation": "CONDITIONALLY_RECOMMENDED",
+  "factor_scores": {
+    "quality_pass_rate": {"subscore": 94, "weight": 0.25, "reason": "47 passed / 50 total tests"},
+    "repeated_failure": {"subscore": 80, "weight": 0.15, "reason": "1 repeated material failure pattern"},
+    "digest_risk": {"subscore": 70, "weight": 0.12, "reason": "1 approved high-risk Digest signal"}
+  },
+  "top_reasons": [
+    "Repeated failed test pattern found for material 105923",
+    "Caliber Pharma Digest reported quality warning linked to matched vendor",
+    "No blocked enterprise risk is currently active"
+  ]
+}</code></pre>
+      </section>
+
+      <section id="tables">
+        <h2>06. Minimum Tables For 1 Month MVP</h2>
+        <pre><code>CREATE TABLE vendor_material_performance (
+  performance_id         VARCHAR PRIMARY KEY,
+  plant_sk               INTEGER NOT NULL,
+  vendor_id              VARCHAR NOT NULL,
+  vendor_name            VARCHAR NOT NULL,
+  material_code          VARCHAR NOT NULL,
+  material_name          VARCHAR,
+  material_type          VARCHAR NOT NULL,
+  supplied_lot_count     INTEGER DEFAULT 0,
+  supplied_quantity      DECIMAL(18,4) DEFAULT 0,
+  first_supply_date      DATE,
+  latest_supply_date     DATE,
+  tested_lot_count       INTEGER DEFAULT 0,
+  failed_lot_count       INTEGER DEFAULT 0,
+  failed_test_count      INTEGER DEFAULT 0,
+  pass_rate              DECIMAL(6,3),
+  created_at             TIMESTAMP NOT NULL,
+  updated_at             TIMESTAMP NOT NULL
+);
+
+CREATE TABLE vendor_test_failure_summary (
+  summary_id             VARCHAR PRIMARY KEY,
+  plant_sk               INTEGER NOT NULL,
+  vendor_id              VARCHAR NOT NULL,
+  material_code          VARCHAR NOT NULL,
+  material_batch_no      VARCHAR,
+  test_name              VARCHAR NOT NULL,
+  severity               VARCHAR NOT NULL,
+  failure_count          INTEGER DEFAULT 0,
+  repeated_failure_flag  BOOLEAN DEFAULT FALSE,
+  first_failure_date     DATE,
+  latest_failure_date    DATE,
+  pattern_type           VARCHAR,
+  created_at             TIMESTAMP NOT NULL
+);
+
+CREATE TABLE vendor_failure_impact (
+  impact_id              VARCHAR PRIMARY KEY,
+  plant_sk               INTEGER NOT NULL,
+  vendor_id              VARCHAR NOT NULL,
+  material_code          VARCHAR NOT NULL,
+  material_batch_no      VARCHAR NOT NULL,
+  sfg_batch_id           VARCHAR,
+  sfg_product_code       VARCHAR,
+  fg_batch_id            VARCHAR,
+  fg_product_code        VARCHAR,
+  released_fg_flag       BOOLEAN DEFAULT FALSE,
+  impact_reason          TEXT,
+  created_at             TIMESTAMP NOT NULL
+);
+
+CREATE TABLE pharma_digest_article (
+  article_id             VARCHAR PRIMARY KEY,
+  source_url             VARCHAR NOT NULL,
+  title                  TEXT NOT NULL,
+  body_text              TEXT,
+  published_at           TIMESTAMP,
+  ingested_at            TIMESTAMP NOT NULL,
+  article_hash           VARCHAR NOT NULL UNIQUE,
+  ingestion_status       VARCHAR NOT NULL
+);
+
+CREATE TABLE nlp_entity_extraction (
+  entity_id              VARCHAR PRIMARY KEY,
+  article_id             VARCHAR NOT NULL,
+  entity_text            VARCHAR NOT NULL,
+  normalized_text        VARCHAR NOT NULL,
+  entity_type            VARCHAR NOT NULL,
+  extraction_confidence  DECIMAL(6,4),
+  matched_master_type    VARCHAR,
+  matched_master_id      VARCHAR,
+  match_confidence       DECIMAL(6,4),
+  review_status          VARCHAR DEFAULT 'PENDING',
+  reviewer_id            VARCHAR,
+  reviewed_at            TIMESTAMP,
+  created_at             TIMESTAMP NOT NULL
+);
+
+CREATE TABLE external_risk_signal (
+  signal_id              VARCHAR PRIMARY KEY,
+  plant_sk               INTEGER NOT NULL,
+  article_id             VARCHAR NOT NULL,
+  vendor_id              VARCHAR,
+  material_code          VARCHAR,
+  event_type             VARCHAR NOT NULL,
+  severity               VARCHAR NOT NULL,
+  confidence             DECIMAL(6,4) NOT NULL,
+  internal_overlap_flag  BOOLEAN DEFAULT FALSE,
+  score_penalty          DECIMAL(6,2) DEFAULT 0,
+  explanation            TEXT NOT NULL,
+  review_status          VARCHAR DEFAULT 'PENDING',
+  active_flag            BOOLEAN DEFAULT TRUE,
+  created_at             TIMESTAMP NOT NULL,
+  updated_at             TIMESTAMP NOT NULL
+);
+
+CREATE TABLE vendor_score_snapshot (
+  score_id               VARCHAR PRIMARY KEY,
+  plant_sk               INTEGER NOT NULL,
+  vendor_id              VARCHAR NOT NULL,
+  vendor_name            VARCHAR NOT NULL,
+  score_date             DATE NOT NULL,
+  score_value            DECIMAL(5,2) NOT NULL,
+  score_band             VARCHAR NOT NULL,
+  recommendation         VARCHAR,
+  formula_version        VARCHAR NOT NULL,
+  factor_scores_json     JSON NOT NULL,
+  explanation            TEXT,
+  created_at             TIMESTAMP NOT NULL
+);</code></pre>
+      </section>
+
+      <section id="jobs">
+        <h2>07. Background Jobs</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Job</th>
+              <th>Schedule During MVP</th>
+              <th>Inputs</th>
+              <th>Outputs</th>
+              <th>Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>vendor_material_aggregation_job</code></td>
+              <td>Daily 00:30 and manual run</td>
+              <td>Batch_Detail, PRODUCT</td>
+              <td>vendor_material_performance</td>
+              <td>Week 1</td>
+            </tr>
+            <tr>
+              <td><code>vendor_failed_test_summary_job</code></td>
+              <td>Daily 01:00 and manual run</td>
+              <td>test_result, Batch_Detail</td>
+              <td>vendor_test_failure_summary</td>
+              <td>Week 2</td>
+            </tr>
+            <tr>
+              <td><code>vendor_failure_impact_job</code></td>
+              <td>Daily 01:30 and manual run</td>
+              <td>Parent_Child, failed test summary</td>
+              <td>vendor_failure_impact</td>
+              <td>Week 2</td>
+            </tr>
+            <tr>
+              <td><code>digest_ingestion_job</code></td>
+              <td>Daily in MVP; hourly later</td>
+              <td>Caliber Pharma Digest</td>
+              <td>pharma_digest_article</td>
+              <td>Week 3</td>
+            </tr>
+            <tr>
+              <td><code>digest_nlp_extraction_job</code></td>
+              <td>After ingestion</td>
+              <td>pharma_digest_article</td>
+              <td>nlp_entity_extraction</td>
+              <td>Week 3</td>
+            </tr>
+            <tr>
+              <td><code>digest_entity_matching_job</code></td>
+              <td>After extraction</td>
+              <td>NLP entities, vendor/material dictionaries</td>
+              <td>matched entity fields</td>
+              <td>Week 3</td>
+            </tr>
+            <tr>
+              <td><code>external_risk_signal_job</code></td>
+              <td>After matching and review</td>
+              <td>matched entities, internal vendor problems</td>
+              <td>external_risk_signal</td>
+              <td>Week 3</td>
+            </tr>
+            <tr>
+              <td><code>vendor_score_recalculation_job</code></td>
+              <td>Daily 02:00 and after risk approval</td>
+              <td>Performance, failure, impact, risk signals</td>
+              <td>vendor_score_snapshot</td>
+              <td>Week 4</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="tests">
+        <h2>08. Testing Plan</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Test Category</th>
+              <th>Concrete Tests</th>
+              <th>Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vendor normalization</td>
+              <td>Null vendor ignored; whitespace/case normalized; alias maps to same vendor_id; duplicate names deduped.</td>
+              <td>Week 1</td>
+            </tr>
+            <tr>
+              <td>Material supply aggregation</td>
+              <td>Lot count matches raw Batch_Detail for selected vendor/material; RM/PM classification is correct.</td>
+              <td>Week 1</td>
+            </tr>
+            <tr>
+              <td>Failed test parsing</td>
+              <td>PF Fail counts as failed; OOS yes counts as failed; missing test rows produce evidence flag, not false failure.</td>
+              <td>Week 2</td>
+            </tr>
+            <tr>
+              <td>Impact tracing</td>
+              <td>RM traces to related SFG/FG; PM traces to related FG; same batch/product collisions use compound IDs.</td>
+              <td>Week 2</td>
+            </tr>
+            <tr>
+              <td>Digest ingestion</td>
+              <td>Duplicate article URL/hash not inserted twice; missing article body is marked failed with reason.</td>
+              <td>Week 3</td>
+            </tr>
+            <tr>
+              <td>NLP extraction</td>
+              <td>Vendor, material, risk keyword, event type extracted from seeded sample article set.</td>
+              <td>Week 3</td>
+            </tr>
+            <tr>
+              <td>Entity matching</td>
+              <td>Exact match, alias match, fuzzy match, ambiguous match, and rejected match cases tested.</td>
+              <td>Week 3</td>
+            </tr>
+            <tr>
+              <td>Scoring</td>
+              <td>Golden vendor score test with no Digest signal, pending Digest signal, and approved high-risk Digest signal.</td>
+              <td>Week 4</td>
+            </tr>
+            <tr>
+              <td>Recommendations</td>
+              <td>Rule matrix covers Recommended, Conditionally Recommended, Monitor, Audit Required, High Risk, Blocked Candidate.</td>
+              <td>Week 4</td>
+            </tr>
+            <tr>
+              <td>API contracts</td>
+              <td>All APIs return documented fields, stable status codes, and meaningful empty states.</td>
+              <td>Week 4</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="acceptance">
+        <h2>09. Acceptance Gates</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Gate</th>
+              <th>Acceptance Criteria</th>
+              <th>Reviewer</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Week 1 Gate</td>
+              <td>Backend returns normalized vendors and supplied materials with lot count and supply dates for current plant data.</td>
+              <td>PM + Backend Lead</td>
+            </tr>
+            <tr>
+              <td>Week 2 Gate</td>
+              <td>Backend identifies failed vendor materials, failed tests, repeated failure patterns, impacted SFG/FG batches, and internal score.</td>
+              <td>QA + Backend Lead</td>
+            </tr>
+            <tr>
+              <td>Week 3 Gate</td>
+              <td>Digest articles are ingested, entities extracted, vendor/material matches created with confidence, and risk signals generated with review status.</td>
+              <td>QA + Data/NLP Lead</td>
+            </tr>
+            <tr>
+              <td>Week 4 Gate</td>
+              <td>Integrated vendor score and recommendation reflect internal failures plus approved Digest risk signals, with explanation and API contract tests passing.</td>
+              <td>PM + QA + Architecture</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Release Candidate Checklist</h3>
+        <ul>
+          <li>All Week 1-4 APIs implemented and documented.</li>
+          <li>All job functions can run manually from backend command or admin endpoint.</li>
+          <li>Score snapshot stores factor-level trace.</li>
+          <li>Pending Digest signals are visible but do not cause high-risk penalty until approved.</li>
+          <li>At least 10 Digest sample articles processed through ingestion -> NLP -> match -> signal.</li>
+          <li>At least 5 known vendors validated end-to-end.</li>
+          <li>API responses include empty-state behavior for vendors with no tests or no Digest signals.</li>
+        </ul>
+      </section>
+
+      <section id="risks">
+        <h2>10. Risks And Decisions Needed</h2>
+        <h3>Execution Risks</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Risk</th>
+              <th>Impact</th>
+              <th>Mitigation This Month</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Digest source not technically available in Week 1</td>
+              <td>Cannot build live ingestion.</td>
+              <td>Use 10-20 exported sample articles and keep ingestion interface pluggable.</td>
+            </tr>
+            <tr>
+              <td>Vendor aliases are inconsistent</td>
+              <td>Scores split across duplicate vendor names.</td>
+              <td>Create alias review list from normalized vendor clusters; allow manual alias seed file/table.</td>
+            </tr>
+            <tr>
+              <td>Tests missing for many material lots</td>
+              <td>Score could be misleading.</td>
+              <td>Add evidence quality factor and show "low evidence" explanation.</td>
+            </tr>
+            <tr>
+              <td>NLP false positives</td>
+              <td>Wrong vendor/material risk penalty.</td>
+              <td>Review required for high/critical or low-confidence matches.</td>
+            </tr>
+            <tr>
+              <td>Graph traversal is slow</td>
+              <td>Impact APIs may timeout for large vendors.</td>
+              <td>Precompute impact rows in background job; API reads snapshot.</td>
+            </tr>
+            <tr>
+              <td>Scoring weights not business-approved</td>
+              <td>Recommendation may be challenged.</td>
+              <td>Keep weights in config and store formula version; review after Week 2 demo.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Decisions Needed By End Of Week 1</h3>
+        <ol>
+          <li>What is the confirmed technical access method for Caliber Pharma Digest?</li>
+          <li>Who approves high/critical Digest matches before they affect score?</li>
+          <li>What are the initial failed test severity mappings?</li>
+          <li>Should pending Digest signals appear in recommendation explanation as "pending external risk"?</li>
+          <li>What vendor names should be manually aliased before MVP validation?</li>
+          <li>Which 5 vendors should be used for end-to-end UAT?</li>
+        </ol>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

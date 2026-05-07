@@ -4,8 +4,8 @@ services:
   backend:
     build:
       context: ./backend
-    ports:
-      - "3002:3002"
+    expose:
+      - "3002"          # internal only — Nginx reaches it, browser cannot
     volumes:
       - ./backend/Data:/app/Data
     restart: unless-stopped
@@ -14,7 +14,7 @@ services:
     build:
       context: ./frontend-angular
     ports:
-      - "3001:80"
+      - "80:80"         # only port exposed to the outside world
     depends_on:
       - backend
     restart: unless-stopped

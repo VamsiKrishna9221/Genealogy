@@ -1,41 +1,27 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
-import { switchMap } from 'rxjs/operators';
 import { GenealogyService } from '../../core/services/genealogy.service';
-import { MFR_COLORS } from '../../core/models/batch.model';
+import { BatchSummary, Plant } from '../../core/models/batch.model';
 
-interface ModuleCard {
-  id: string;
+interface TypeCard {
+  id: string;         // SAP param_value e.g. "FERT"
+  label: string;      // same as id — shown as the chip / card title
+  fullLabel: string;  // human label derived from param_name e.g. "Finished Good"
+  paramName: string;  // category key for CSS/colours e.g. "FG"
   icon: string;
-  title: string;
-  description: string;
-  count: number | string;
-  countLabel: string;
-  colorClass: string;
-  arrow: string;
+  color: string;
+  bgColor: string;
+  count: number;
 }
 
-interface SidebarItem {
-  id: string;
-  name: string;
-  sub?: string;
-  sub2?: string;
-  status?: string;
-  color?: string;
-  abbr?: string;
-}
-
-interface SidebarGroup {
-  label: string;
-  items: SidebarItem[];
-}
-
-interface BatchFilterForm {
-  productCode: string;
-  startDate: Date | null;
-  endDate: Date | null;
-  stage: string;
-}
+/** Style look-up keyed by param_name (FG/SFG/RM/PM/CB) */
+const PARAM_NAME_STYLE: Record<string, { icon: string; color: string; bgColor: string; fullLabel: string }> = {
+  FG:  { icon: 'pi-check-circle', color: '#0b8043', bgColor: 'rgba(11,128,67,0.1)',   fullLabel: 'Finished Good'  },
+  SFG: { icon: 'pi-circle-fill',  color: '#ff8f00', bgColor: 'rgba(255,143,0,0.1)',   fullLabel: 'Semi-Finished'  },
+  RM:  { icon: 'pi-box',          color: '#d32f2f', bgColor: 'rgba(211,47,47,0.1)',   fullLabel: 'Raw Material'   },
+  PM:  { icon: 'pi-tag',          color: '#6a1b9a', bgColor: 'rgba(106,27,154,0.1)',  fullLabel: 'Pack Material'  },
+  CB:  { icon: 'pi-cog',          color: '#0277bd', bgColor: 'rgba(2,119,189,0.1)',   fullLabel: 'Custom Blend'   },
+};
 
 @Component({
   selector: 'app-dashboard',
@@ -48,66 +34,79 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private clockTimer!: ReturnType<typeof setInterval>;
 
   /* ── stats ── */
-  stats = { products: 48, manufacturers: 12, batches: 284, categories: 7, passRate: '94.2%' };
+  totalProducts = 0;
+  productNames: Record<string, string> = {};
 
   /* ── module cards ── */
-  cards: ModuleCard[] = [
-    { id:'products',      icon:'pi-flask',         title:'Products',
-      description:'Browse all registered product IDs across the supply chain. View codes, classifications, and linked batch records.',
-      count: 48,    countLabel:'Records',   colorClass:'card-products',   arrow:'→' },
-    { id:'manufacturers', icon:'pi-building',      title:'Manufacturers',
-      description:'View all approved manufacturing partners, supplier codes, certifications, and compliance status across sites.',
-      count: 12,    countLabel:'Suppliers', colorClass:'card-manufacturers', arrow:'→' },
-    { id:'batches',       icon:'pi-box',           title:'Batches',
-      description:'Query batches by product ID and date range. Filter by stage or status to trace batch genealogy and QC results.',
-      count: 284,   countLabel:'Active',    colorClass:'card-batches',    arrow:'→' },
-    { id:'categories',    icon:'pi-folder',        title:'Categories',
-      description:'Explore product categorization taxonomy. View category hierarchy, item counts, and classification rules.',
-      count: 7,     countLabel:'Categories',colorClass:'card-categories', arrow:'→' },
-    { id:'genealogy',     icon:'pi-sitemap',       title:'Genealogy',
-      description:'Visualize the full batch genealogy tree — raw materials through semi-finished to finished goods — with QC overlays.',
-      count: 'Live', countLabel:'Tree View', colorClass:'card-genealogy',  arrow:'↗' },
+  readonly cards = [
+    {
+      id: 'products',
+      icon: 'pi-flask',
+      title: 'Products',
+      description: 'Browse all registered product IDs across the supply chain. View codes, classifications, and linked batch records.',
+      countLabel: 'Records',
+      colorClass: 'card-products',
+    },
+    {
+      id: 'genealogy',
+      icon: 'pi-sitemap',
+      title: 'Genealogy',
+      description: 'Visualize the full batch genealogy tree — raw materials through semi-finished to finished goods — with QC overlays.',
+      countLabel: 'Tree View',
+      colorClass: 'card-genealogy',
+    },
   ];
 
-  /* ── sidebar ── */
-  sidebarVisible = false;
-  activePanel: string | null = null;
-  sidebarConfig = { icon: 'pi-box', eyebrow: '', title: '', bgClass: '' };
-  sidebarLoading = false;
-  sidebarError = false;
-  sidebarGroups: SidebarGroup[] = [];
-  sidebarFooterLabel = '—';
-  sidebarFooterCount = '0 records';
-  searchQuery = '';
+  /* ── multi-panel state ── */
+  panelLevel = 0; // 0=closed, 1=type cards, 2=product list, 3=batch list
 
-  /* ── batch filter ── */
-  showBatchFilter = false;
-  batchFilter: BatchFilterForm = {
-    productCode: '', startDate: new Date('2024-01-01'), endDate: new Date(), stage: ''
+  /* ── Plant filter ── */
+  plants: Plant[] = [];
+  selectedPlantSk: number = 3;
+
+  /* ── Level 1: type cards ── */
+  typeCards: TypeCard[] = [];
+  productsLoading = false;
+  private productsByType: Record<string, string[]> = {};
+
+  /* ── Level 2: product list ── */
+  selectedType: TypeCard | null = null;
+  displayedProducts: string[] = [];
+  productSearch = '';
+
+  /* ── Date filter ── */
+  datePreset: 'quarterly' | 'halfyearly' | 'annual' | 'custom' = 'annual';
+  customFrom = '';
+  customTo   = '';
+
+  /* ── Level 3: batch list ── */
+  selectedProduct: string | null = null;
+  productBatches: BatchSummary[] = [];
+  batchesLoading = false;
+  batchesError = false;
+
+  private readonly STAGE_COLORS: Record<string, string> = {
+    FG: '#0b8043', SF: '#ff8f00', SFG: '#ff8f00', PM: '#6a1b9a', RM: '#d32f2f', CB: '#0277bd'
   };
-  stageOptions = [
-    { label: 'All Stages', value: '' },
-    { label: 'FG — Finished Goods',   value: 'FG' },
-    { label: 'SF — Semi-Finished',    value: 'SF' },
-    { label: 'PM — Packaging Material', value: 'PM' },
-    { label: 'RM — Raw Material',     value: 'RM' },
-  ];
-  productOptions: { label: string; value: string }[] = [];
-  filteredProductSuggestions: string[] = [];
-  batchResults: { id: string; name: string; sub: string; sub2: string; color: string; status: string }[] = [];
-  batchLoading = false;
-
-  /* ── cached API data ── */
-  private cachedProducts: string[] | null = null;
-  private cachedManufacturers: string[] | null = null;
-  private cachedCategories: string[] | null = null;
 
   constructor(private svc: GenealogyService, private router: Router) {}
 
   ngOnInit() {
     this.tickClock();
     this.clockTimer = setInterval(() => this.tickClock(), 1000);
-    this.loadStats();
+
+    // Load plants first, then default to plant 3
+    this.svc.getPlants().subscribe({
+      next: plants => {
+        this.plants = plants;
+        this.loadProductsForPlant(this.selectedPlantSk);
+      },
+      error: () => this.loadProductsForPlant(this.selectedPlantSk)
+    });
+
+    this.svc.getProductNames(this.selectedPlantSk).subscribe({
+      next: names => this.productNames = names
+    });
   }
 
   ngOnDestroy() {
@@ -120,274 +119,245 @@ export class DashboardComponent implements OnInit, OnDestroy {
       .map(x => String(x).padStart(2, '0')).join(':');
   }
 
-  private loadStats() {
-    this.svc.getProducts().subscribe({ next: list => {
-      this.stats.products = list.length;
-      const pCard = this.cards.find(c => c.id === 'products');
-      if (pCard) { pCard.count = list.length; }
-    }});
-    this.svc.getManufacturers().subscribe({ next: list => {
-      this.stats.manufacturers = list.length;
-      const mCard = this.cards.find(c => c.id === 'manufacturers');
-      if (mCard) { mCard.count = list.length; }
-    }});
-    this.svc.getCategories().subscribe({ next: list => {
-      this.stats.categories = list.length;
-      const cCard = this.cards.find(c => c.id === 'categories');
-      if (cCard) { cCard.count = list.length; }
-    }});
-    // Load batches count for the first available product
-    this.svc.getProducts().pipe(
-      switchMap(products => this.svc.getBatches(products[0] ?? ''))
-    ).subscribe({
-      next: batches => {
-        if (batches.length) {
-          this.stats.batches = batches.length;
-          const bCard = this.cards.find(c => c.id === 'batches');
-          if (bCard) { bCard.count = batches.length; }
-          const passed = batches.filter(b => b.status === 'released' || b.status === 'pass').length;
-          this.stats.passRate = Math.round(passed / batches.length * 100) + '%';
+  /* ── Plant selection ── */
+  selectPlant(plant: Plant) {
+    this.selectedPlantSk = plant.plant_sk;
+    this.selectedType    = null;
+    this.selectedProduct = null;
+    this.displayedProducts = [];
+    this.productBatches    = [];
+    this.panelLevel = 1;
+    this.loadProductsForPlant(plant.plant_sk);
+    this.svc.getProductNames(plant.plant_sk).subscribe({
+      next: names => this.productNames = names
+    });
+  }
+
+  selectedPlantName(): string {
+    const p = this.plants.find(x => x.plant_sk === this.selectedPlantSk);
+    return p ? p.plant_name : '';
+  }
+
+  private readonly PLANT_COLORS: Record<number, string> = {
+    1:  '#0037D3',
+    2:  '#0b8043',
+    3:  '#ff8f00',
+    10: '#d32f2f',
+    13: '#6a1b9a',
+    18: '#0277bd',
+  };
+
+  plantColor(sk: number): string { return this.PLANT_COLORS[sk] ?? '#607d8b'; }
+  plantBg(sk: number): string {
+    const hex = (this.PLANT_COLORS[sk] ?? '#607d8b').replace('#', '');
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return `rgba(${r},${g},${b},0.07)`;
+  }
+
+  private loadProductsForPlant(plantSk: number) {
+    const plant = this.plants.find(p => p.plant_sk === plantSk);
+
+    // ── Step 1: show full (unfiltered) counts immediately from plant metadata ──
+    if (plant) {
+      this.totalProducts = plant.total_count;
+      this.typeCards = plant.types.map(paramValue => {
+        const paramName = plant.type_param_names?.[paramValue] ?? 'RM';
+        const style = PARAM_NAME_STYLE[paramName] ?? PARAM_NAME_STYLE['RM'];
+        return {
+          id:        paramValue,
+          label:     paramValue,
+          fullLabel: style.fullLabel,
+          paramName,
+          icon:      style.icon,
+          color:     style.color,
+          bgColor:   style.bgColor,
+          count:     plant.type_counts[paramValue] ?? 0,
+        };
+      });
+    }
+
+    // ── Step 2: load unfiltered product-code → param_value map for the list ──
+    this.svc.getProductTypes(plantSk).subscribe({
+      next: typeMap => {
+        this.productsByType = {};
+        for (const code of Object.keys(typeMap)) {
+          const bucket = typeMap[code];
+          if (!this.productsByType[bucket]) this.productsByType[bucket] = [];
+          this.productsByType[bucket].push(code);
         }
       }
     });
   }
 
-  /* ── Sidebar open/close ── */
-  openSidebar(cardId: string) {
+  /* ── Apply date filter → updates products, counts, displayed list ── */
+  applyDateFilter() {
+    const { start, end } = this.getDateRange();
+    const s = (this.datePreset === 'custom' && !start) ? undefined : start;
+    const e = (this.datePreset === 'custom' && !end)   ? undefined : end;
+
+    this.productsLoading = true;
+    this.svc.getProductTypesByDate(this.selectedPlantSk, s, e).subscribe({
+      next: typeMap => {
+        // Rebuild productsByType keyed by param_value
+        this.productsByType = {};
+        for (const code of Object.keys(typeMap)) {
+          const bucket = typeMap[code];
+          if (!this.productsByType[bucket]) this.productsByType[bucket] = [];
+          this.productsByType[bucket].push(code);
+        }
+
+        // Update type card counts + total
+        let total = 0;
+        this.typeCards = this.typeCards.map(tc => {
+          const count = (this.productsByType[tc.id] || []).length;
+          total += count;
+          return { ...tc, count };
+        });
+        this.totalProducts = total;
+        this.productsLoading = false;
+
+        // Re-filter the open product list (Panel 2)
+        if (this.selectedType) {
+          this.productSearch = '';
+          this.displayedProducts = [...(this.productsByType[this.selectedType.id] || [])];
+        }
+
+        // Re-fetch batches if a product is open (Panel 3)
+        if (this.selectedProduct) {
+          this.fetchBatches(this.selectedProduct);
+        }
+      },
+      error: () => { this.productsLoading = false; }
+    });
+  }
+
+  /* ── Card click ── */
+  openCard(cardId: string) {
     if (cardId === 'genealogy') { this.router.navigate(['/tree']); return; }
-    this.activePanel = cardId;
-    this.sidebarVisible = true;
-    this.searchQuery = '';
-    this.batchResults = [];
-    this.showBatchFilter = false;
-    this.sidebarError = false;
+    if (cardId === 'products') {
+      this.panelLevel = 1;
+      this.selectedType = null;
+      this.selectedProduct = null;
+    }
+  }
 
-    const cfgMap: Record<string, { icon: string; eyebrow: string; title: string; bgClass: string }> = {
-      products:      { icon:'pi-flask',    eyebrow:'Module · Products',      title:'Product Registry',   bgClass:'hdr-products' },
-      manufacturers: { icon:'pi-building', eyebrow:'Module · Manufacturers', title:'Supplier Directory', bgClass:'hdr-manufacturers' },
-      batches:       { icon:'pi-box',      eyebrow:'Module · Batches',       title:'Batch Query Filter', bgClass:'hdr-batches' },
-      categories:    { icon:'pi-folder',   eyebrow:'Module · Categories',    title:'Category Registry',  bgClass:'hdr-categories' },
+  onPlantChange() {
+    this.selectedType = null;
+    this.selectedProduct = null;
+    this.displayedProducts = [];
+    this.productBatches = [];
+    this.loadProductsForPlant(this.selectedPlantSk);
+    this.svc.getProductNames(this.selectedPlantSk).subscribe({
+      next: names => this.productNames = names
+    });
+  }
+
+  /* ── Level 1 → 2 ── */
+  selectType(tc: TypeCard) {
+    this.selectedType = tc;
+    this.selectedProduct = null;
+    this.productSearch = '';
+    this.panelLevel = 2;
+    // Apply the current date filter now that Panel 2 is open;
+    // this also updates the type-card counts in Panel 1.
+    this.applyDateFilter();
+  }
+
+  filterProducts() {
+    if (!this.selectedType) return;
+    const q = this.productSearch.toLowerCase();
+    const base = this.productsByType[this.selectedType.id] || [];
+    this.displayedProducts = q ? base.filter(p => p.toLowerCase().includes(q)) : [...base];
+  }
+
+  /* ── Date filter helpers ── */
+  setPreset(p: 'quarterly' | 'halfyearly' | 'annual' | 'custom') {
+    this.datePreset = p;
+    if (p !== 'custom') this.applyDateFilter();
+  }
+
+  onCustomDateChange() {
+    if (this.customFrom && this.customTo) this.applyDateFilter();
+  }
+
+  openPicker(input: HTMLInputElement) {
+    try { (input as any).showPicker(); } catch { input.focus(); }
+  }
+
+  private getDateRange(): { start: string; end: string } {
+    const now   = new Date();
+    const pad   = (n: number) => String(n).padStart(2, '0');
+    const fmt   = (d: Date)   => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const sub   = (months: number) => {
+      const d = new Date(now);
+      d.setMonth(d.getMonth() - months);
+      return d;
     };
-    this.sidebarConfig = cfgMap[cardId] ?? cfgMap['products'];
-
-    this.sidebarLoading = true;
-    this.sidebarGroups = [];
-
-    // Pre-fetch product list for the batch filter dropdown immediately (no timer delay)
-    if (cardId === 'batches' && !this.productOptions.length) {
-      if (this.cachedProducts) {
-        this.productOptions = this.cachedProducts.map(c => ({ label: c, value: c }));
-      } else {
-        this.svc.getProducts().subscribe({ next: list => {
-          this.cachedProducts = list;
-          this.productOptions = list.map(c => ({ label: c, value: c }));
-        }});
-      }
+    switch (this.datePreset) {
+      case 'quarterly':  return { start: fmt(sub(3)),  end: fmt(now) };
+      case 'halfyearly': return { start: fmt(sub(6)),  end: fmt(now) };
+      case 'annual':     return { start: fmt(sub(12)), end: fmt(now) };
+      case 'custom':     return { start: this.customFrom, end: this.customTo };
     }
-
-    setTimeout(() => {
-      if (cardId === 'products')      this.loadProducts('');
-      if (cardId === 'manufacturers') this.loadManufacturers('');
-      if (cardId === 'categories')    this.loadCategories('');
-      if (cardId === 'batches') {
-        this.showBatchFilter = true;
-        this.sidebarLoading = false;
-        this.setFooter(0, 'Batches');
-      }
-    }, 250);
   }
 
-  closeSidebar() {
-    this.sidebarVisible = false;
-    this.activePanel = null;
+  /* ── Level 2 → 3 ── */
+  selectProduct(code: string) {
+    this.selectedProduct = code;
+    this.panelLevel = 3;
+    this.fetchBatches(code);
   }
 
-  onSearch(q: string) {
-    this.searchQuery = q;
-    if (this.activePanel === 'products')      this.loadProducts(q, true);
-    if (this.activePanel === 'manufacturers') this.loadManufacturers(q, true);
-    if (this.activePanel === 'categories')    this.loadCategories(q, true);
-  }
-
-  /* ── Products ── */
-  private loadProducts(filter: string, fromCache = false) {
-    if (this.cachedProducts && (fromCache || filter)) {
-      this.renderProducts(filter, this.cachedProducts);
-      return;
-    }
-    this.svc.getProducts().subscribe({
-      next: list => {
-        this.cachedProducts = list;
-        this.productOptions = list.map(code => ({ label: code, value: code }));
-        this.renderProducts(filter, list);
-      },
-      error: () => {
-        this.sidebarLoading = false;
-        this.sidebarError = true;
-        this.sidebarGroups = [];
-        this.setFooter(0, 'Products');
-      }
+  private fetchBatches(code: string) {
+    this.productBatches = [];
+    this.batchesLoading = true;
+    this.batchesError   = false;
+    const { start, end } = this.getDateRange();
+    const s = (this.datePreset === 'custom' && !start) ? undefined : start;
+    const e = (this.datePreset === 'custom' && !end)   ? undefined : end;
+    this.svc.getBatches(code, s, e).subscribe({
+      next:  batches => { this.productBatches = batches; this.batchesLoading = false; },
+      error: ()      => { this.batchesLoading = false;   this.batchesError   = true;  }
     });
   }
 
-  private renderProducts(filter: string, all: string[]) {
-    const q = filter.toLowerCase();
-    const list = all.filter(code => !q || code.toLowerCase().includes(q));
-    this.sidebarGroups = [{ label: 'ALL PRODUCTS', items: list.map(code => ({
-      id: code, name: code
-    }))}];
-    this.sidebarLoading = false;
-    this.setFooter(list.length, 'Products');
-  }
-
-  /* ── Manufacturers ── */
-  private loadManufacturers(filter: string, fromCache = false) {
-    if (this.cachedManufacturers && (fromCache || filter)) {
-      this.renderManufacturers(filter, this.cachedManufacturers);
-      return;
-    }
-    this.svc.getManufacturers().subscribe({
-      next: list => {
-        this.cachedManufacturers = list;
-        this.renderManufacturers(filter, list);
-      },
-      error: () => {
-        this.sidebarLoading = false;
-        this.sidebarError = true;
-        this.sidebarGroups = [];
-        this.setFooter(0, 'Manufacturers');
-      }
-    });
-  }
-
-  private renderManufacturers(filter: string, all: string[]) {
-    const q = filter.toLowerCase();
-    const list = all.filter(name => !q || name.toLowerCase().includes(q));
-    this.sidebarGroups = [{ label: 'ALL MANUFACTURERS', items: list.map((name, i) => ({
-      id: name,
-      name: name,
-      abbr: name.trim().split(/\s+/).slice(0,2).map(w => w[0]).join('').toUpperCase(),
-      color: MFR_COLORS[i % MFR_COLORS.length]
-    }))}];
-    this.sidebarLoading = false;
-    this.setFooter(list.length, 'Manufacturers');
-  }
-
-  /* ── Categories ── */
-  private loadCategories(filter: string, fromCache = false) {
-    if (this.cachedCategories && (fromCache || filter)) {
-      this.renderCategories(filter, this.cachedCategories);
-      return;
-    }
-    this.svc.getCategories().subscribe({
-      next: list => {
-        this.cachedCategories = list;
-        this.renderCategories(filter, list);
-      },
-      error: () => {
-        this.sidebarLoading = false;
-        this.sidebarError = true;
-        this.sidebarGroups = [];
-        this.setFooter(0, 'Categories');
-      }
-    });
-  }
-
-  private renderCategories(filter: string, all: string[]) {
-    const q = filter.toLowerCase();
-    const list = all.filter(c => !q || c.toLowerCase().includes(q));
-    this.sidebarGroups = [{ label: 'ALL CATEGORIES', items: list.map(c => ({
-      id: c, name: c
-    }))}];
-    this.sidebarLoading = false;
-    this.setFooter(list.length, 'Categories');
-  }
-
-  /* ── Batch filter ── */
-  filterProducts(event: { query: string }) {
-    const applyFilter = (list: string[]) => {
-      const q = event.query.toLowerCase();
-      this.filteredProductSuggestions = list
-        .filter(c => !q || c.toLowerCase().includes(q))
-        .slice(0, 50);
-    };
-
-    if (this.cachedProducts) {
-      applyFilter(this.cachedProducts);
-    } else {
-      // Cache not ready yet — fetch then filter
-      this.svc.getProducts().subscribe({ next: list => {
-        this.cachedProducts = list;
-        this.productOptions = list.map(c => ({ label: c, value: c }));
-        applyFilter(list);
-      }});
-    }
-  }
-
-  applyBatchFilter() {
-    if (!this.batchFilter.productCode) return;
-    this.batchLoading = true;
-    this.batchResults = [];
-    const from = this.batchFilter.startDate?.toISOString().slice(0,10);
-    const to   = this.batchFilter.endDate?.toISOString().slice(0,10);
-    this.svc.getBatches(this.batchFilter.productCode, from, to).subscribe({
-      next: batches => {
-        const stageFilter = this.batchFilter.stage;
-        const STAGE_COLORS: Record<string,string> = { FG:'#0b8043', SF:'#ff8f00', PM:'#6a1b9a', RM:'#d32f2f' };
-        this.batchResults = batches
-          .filter(b => !stageFilter || b.batch_no.startsWith(stageFilter))
-          .map(b => {
-            const stage = b.batch_no.split('-')[0] ?? 'FG';
-            return {
-              id: b.batch_no, name: b.product_code,
-              sub: `${b.production_date?.slice(0,10) ?? '—'} · ${b.batch_size ?? '—'} kg`,
-              sub2: stage,
-              color: STAGE_COLORS[stage] ?? '#607d8b',
-              status: b.status ?? 'pend'
-            };
-          });
-        this.batchLoading = false;
-        this.setFooter(this.batchResults.length, 'Batches');
-      },
-      error: () => { this.batchLoading = false; this.setFooter(0, 'Batches'); }
-    });
-  }
-
-  retrySidebar() {
-    if (!this.activePanel) return;
-    this.sidebarError = false;
-    this.sidebarLoading = true;
-    this.sidebarGroups = [];
-    if (this.activePanel === 'products')      { this.cachedProducts = null; this.loadProducts(''); }
-    if (this.activePanel === 'manufacturers') { this.cachedManufacturers = null; this.loadManufacturers(''); }
-    if (this.activePanel === 'categories')    { this.cachedCategories = null; this.loadCategories(''); }
-  }
-
-  resetBatchFilter() {
-    this.batchFilter = { productCode: '', startDate: new Date('2024-01-01'), endDate: new Date(), stage: '' };
-    this.batchResults = [];
-    this.setFooter(0, 'Batches');
-  }
-
+  /* ── Level 3: open tree ── */
   openBatchTree(batchNo: string) {
     this.router.navigate(['/tree'], { queryParams: { batch: batchNo } });
   }
 
-  private setFooter(count: number, label: string) {
-    this.sidebarFooterLabel = `${label} · Last sync: just now`;
-    this.sidebarFooterCount = `${count} record${count !== 1 ? 's' : ''}`;
+  /* ── Back navigation ── */
+  backToTypes() {
+    this.panelLevel = 1;
+    this.selectedType = null;
+    this.selectedProduct = null;
   }
 
-  statusClass(s: string): string {
-    const m: Record<string,string> = { Active:'pass', Discontinued:'fail', 'Under Review':'hold' };
-    return m[s] ?? 'pend';
+  backToProducts() {
+    this.panelLevel = 2;
+    this.selectedProduct = null;
+  }
+
+  closePanels() {
+    this.panelLevel = 0;
+    this.selectedType = null;
+    this.selectedProduct = null;
+  }
+
+  /* ── Helpers ── */
+  getBatchStageColor(batchNo: string): string {
+    const stage = batchNo.split('-')[0];
+    return this.STAGE_COLORS[stage] ?? '#607d8b';
   }
 
   badgeClass(s: string): string {
-    const lower = s.toLowerCase();
-    if (lower === 'pass' || lower === 'passed' || lower === 'active') return 'badge-pass';
-    if (lower === 'fail' || lower === 'failed' || lower === 'discontinued') return 'badge-fail';
-    if (lower === 'hold') return 'badge-hold';
+    const lower = (s ?? '').toLowerCase();
+    if (['pass', 'passed', 'released', 'active'].includes(lower)) return 'badge-pass';
+    if (['fail', 'failed', 'rejected', 'discontinued'].includes(lower)) return 'badge-fail';
+    if (['hold', 'quarantine'].includes(lower)) return 'badge-hold';
     return 'badge-pend';
   }
+
 }

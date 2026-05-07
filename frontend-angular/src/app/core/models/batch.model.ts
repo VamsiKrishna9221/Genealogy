@@ -14,6 +14,7 @@ export interface BatchMetrics {
   status: string;
   test_pass_rate: number;
   tests_passed: number;
+  tests_failed: number;
   tests_total: number;
   lot_size: number;
   deviations: number;
@@ -68,12 +69,12 @@ export interface CppData {
   product_temperature?: { min: number; max: number; avg: number; readings: number[] };
   drying_time_min?: number;
   lod_percent?: number;
-  uniformity_of_weight?: { min_wt: number; min_pct: number; max_wt: number; max_pct: number; avg_wt: number };
+  uniformity_of_weight?: { min_wt: number[]; min_pct: number[]; max_wt: number[]; max_pct: number[]; avg_wt: number[] };
   hardness_readings?: number[];
   hardness_avg?: number;
-  speed_rpm?: number;
-  pre_compression_force_kn?: number;
-  main_compression_force_kn?: number;
+  speed_rpm?: number[];
+  pre_compression_force_kn?: number[];
+  main_compression_force_kn?: number[];
   yield_blending_pct?: number;
   yield_compression_pct?: number;
   yield_inspection_pct?: number;
@@ -93,6 +94,16 @@ export interface CqaData {
   related_substances_hplc?: Record<string, number>;
 }
 
+/* ── Plant ── */
+export interface Plant {
+  plant_sk: number;
+  plant_name: string;
+  types: string[];                       // SAP param_values e.g. ['FERT','HALB','ROH','VERP']
+  type_counts: Record<string, number>;   // param_value → count e.g. {FERT: 2622, ...}
+  type_param_names: Record<string, string>; // param_value → param_name e.g. {FERT: 'FG', ...}
+  total_count: number;                   // sum of all type counts
+}
+
 /* ── Batch data from backend GenealogyNode ── */
 export interface BackendBatch {
   output_batch_no: string;
@@ -102,7 +113,7 @@ export interface BackendBatch {
   description?: string;
   is_finished_good: boolean;
   is_semi_finished: boolean;
-  product_type: 'FG' | 'SFG' | 'RAW_MATERIAL';
+  product_type: 'FG' | 'SFG' | 'RAW_MATERIAL' | 'PACKING_MATERIAL' | 'CB' | 'UNKNOWN';
   batch_size: number;
   manufacturer?: string;
   production_date?: string;
@@ -163,6 +174,56 @@ export const STAGE_NAMES: Record<string, string> = {
 export const STATUS_LABEL: Record<string, string> = {
   pass: 'PASS', fail: 'FAIL', hold: 'HOLD', pend: 'PEND', passed: 'PASS', failed: 'FAIL'
 };
+
+export interface VendorBatch {
+  product_code: string;
+  product_name: string;
+  product_type: string;
+  category: string;
+  batch_count: number;
+  total_qty: number;
+  latest_date: string;
+}
+
+export interface BatchTrendsData {
+  cpp: {
+    batches: string[];
+    yield_blending: (number | null)[];
+    yield_compression: (number | null)[];
+    yield_inspection: (number | null)[];
+    lod_percent: (number | null)[];
+    drying_time_min: (number | null)[];
+    final_impeller_load_kw: (number | null)[];
+    product_temp_avg: (number | null)[];
+  };
+  cqa: {
+    batches: string[];
+    assay_artemether: (number | null)[];
+    assay_lumefantrine: (number | null)[];
+    lod_pct: (number | null)[];
+    dissolution_art_1hr_avg: (number | null)[];
+    dissolution_art_3hr_avg: (number | null)[];
+    dissolution_lumef_avg: (number | null)[];
+    blend_assay_artemether: (number | null)[];
+    blend_assay_lumefantrine: (number | null)[];
+  };
+  cma_artemether: {
+    sr_numbers: string[];
+    assay: (number | null)[];
+    lod: (number | null)[];
+    d10: (number | null)[];
+    d50: (number | null)[];
+    d90: (number | null)[];
+  };
+  cma_lumefantrine: {
+    sr_numbers: string[];
+    assay: (number | null)[];
+    lod: (number | null)[];
+    d10: (number | null)[];
+    d50: (number | null)[];
+    d90: (number | null)[];
+  };
+}
 
 export const MFR_COLORS = [
   '#0037D3','#0b8043','#ff8f00','#6a1b9a','#d32f2f',

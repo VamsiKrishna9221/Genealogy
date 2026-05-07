@@ -1,0 +1,240 @@
+.trends-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Open Sans', sans-serif;
+  overflow: hidden;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  height: 52px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.back-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  &:hover { background: var(--surface2); color: var(--text-bright); }
+}
+
+.topbar-sep { width: 1px; height: 24px; background: var(--border); }
+
+.logo {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--accent);
+}
+
+.topbar-title {
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.loading-box, .error-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 40px;
+  font-size: 12px;
+  color: var(--text-dim);
+  justify-content: center;
+}
+
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-box { color: var(--fail); }
+
+.trends-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  flex-shrink: 0;
+}
+
+.tab-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  user-select: none;
+  &:hover { color: var(--text-bright); background: var(--surface2); }
+  &.active { color: var(--accent); border-bottom-color: var(--accent); }
+}
+
+.tab-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.chart-btn-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.chart-btn {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+  &:hover { background: var(--surface2); color: var(--text-bright); }
+  &.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+}
+
+.chart-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.chart-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.chart-range {
+  font-size: 10px;
+  font-weight: 700;
+  color: #263238;
+  letter-spacing: 0.5px;
+  background: rgba(0, 55, 211, 0.06);
+  border-left: 3px solid var(--accent);
+  padding: 2px 10px;
+  border-radius: 0 3px 3px 0;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legend-lbl {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-right: 8px;
+}
+
+.chart-wrap {
+  width: 100%;
+  max-width: 900px;
+}
+
+.x-lbl-bg {
+  fill: transparent;
+}
+
+.chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.grid-line {
+  stroke: var(--border);
+  stroke-width: 0.5;
+  stroke-dasharray: 3 3;
+}
+
+.axis-line {
+  stroke: #90a4ae;
+  stroke-width: 1.2;
+}
+
+.axis-label {
+  font-size: 8.5px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.y-lbl {
+  fill: #37474f;
+  font-weight: 700;
+}
+
+.x-lbl {
+  fill: #0037D3;
+  font-weight: 700;
+  font-size: 8px;
+}
+
+.x-lbl-bg {
+  fill: rgba(0, 55, 211, 0.09);
+}
+
+.axis-title {
+  fill: #263238;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.chart-area {
+  fill: var(--accent);
+  opacity: 0.08;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.dot-accent {
+  fill: var(--accent);
+}

@@ -2,9 +2,7 @@
 
   <!-- TOPBAR -->
   <div class="topbar">
-    <button class="back-btn" (click)="goBack()">
-      <i class="pi pi-arrow-left"></i>
-    </button>
+    <button class="back-btn" (click)="goBack()"><i class="pi pi-arrow-left"></i></button>
     <div class="topbar-sep"></div>
     <div class="logo">CALIBER</div>
     <div class="topbar-sep"></div>
@@ -17,48 +15,33 @@
 
     <!-- Tab selector -->
     <div class="tab-bar">
-      <div
-        class="tab-item"
-        [class.active]="activeTab === 0"
-        (click)="activeTab = 0"
-      >
-        <i class="pi pi-cog"></i>
-        <span>CPP — Critical Process Parameters</span>
+      <div class="tab-item" [class.active]="activeTab === 0" (click)="activeTab = 0">
+        <i class="pi pi-cog"></i><span>CPP — Critical Process Parameters</span>
       </div>
-      <div
-        class="tab-item"
-        [class.active]="activeTab === 1"
-        (click)="activeTab = 1"
-      >
-        <i class="pi pi-chart-bar"></i>
-        <span>CQA — Critical Quality Attributes</span>
+      <div class="tab-item" [class.active]="activeTab === 1" (click)="activeTab = 1">
+        <i class="pi pi-chart-bar"></i><span>CQA — Critical Quality Attributes</span>
       </div>
     </div>
 
-    <!-- ── CPP TAB ── -->
-    <div class="tab-content" *ngIf="activeTab === 0">
+    <!-- ══ CPP TAB (no scroll, two-column layout) ══ -->
+    <div class="tab-content cpp-tab" *ngIf="activeTab === 0">
 
       <div class="loading-box" *ngIf="cppLoading">
-        <div class="spinner"></div>
-        <span>LOADING CPP DATA…</span>
+        <div class="spinner"></div><span>LOADING CPP DATA…</span>
       </div>
-
       <div class="error-box" *ngIf="cppError && !cppLoading">
-        <i class="pi pi-exclamation-triangle"></i>
-        CPP data not available for batch {{ batchNo }}
+        <i class="pi pi-exclamation-triangle"></i> CPP data not available for batch {{ batchNo }}
       </div>
 
-      <ng-container *ngIf="!cppLoading && !cppError && cppData">
+      <div class="cpp-layout" *ngIf="!cppLoading && !cppError && cppData">
 
-        <!-- main parameter table -->
-        <div class="section">
-          <div class="section-title">// Process Parameters</div>
+        <!-- LEFT: process params + yield -->
+        <div class="cpp-left">
+
+          <div class="panel-title">// Process Parameters</div>
           <p-table [value]="cppRows" styleClass="caliber-table detail-table">
             <ng-template pTemplate="header">
-              <tr>
-                <th>PARAMETER</th>
-                <th>VALUE</th>
-              </tr>
+              <tr><th>PARAMETER</th><th>VALUE</th></tr>
             </ng-template>
             <ng-template pTemplate="body" let-row>
               <tr>
@@ -67,168 +50,318 @@
               </tr>
             </ng-template>
           </p-table>
-        </div>
 
-        <!-- product temperature readings -->
-        <div class="section" *ngIf="cppTemperature">
-          <div class="section-title">// Product Temperature (°C)</div>
-          <div class="kpi-row">
-            <div class="kpi-card">
-              <div class="kpi-label">MIN</div>
-              <div class="kpi-value">{{ cppTemperature.min }}</div>
+          <div class="panel-title" style="margin-top:20px">// Yield Summary</div>
+          <div class="yield-grid">
+            <div class="yield-card" *ngIf="cppData.yield_blending_pct != null">
+              <div class="yield-label">BLENDING<br><small>96–100%</small></div>
+              <div class="yield-val" [style.color]="yieldColor(cppData.yield_blending_pct)">
+                {{ cppData.yield_blending_pct }}<span class="yield-unit">%</span>
+              </div>
             </div>
-            <div class="kpi-card">
-              <div class="kpi-label">MAX</div>
-              <div class="kpi-value">{{ cppTemperature.max }}</div>
+            <div class="yield-card" *ngIf="cppData.yield_compression_pct != null">
+              <div class="yield-label">COMPRESSION<br><small>91–100%</small></div>
+              <div class="yield-val" [style.color]="yieldColor(cppData.yield_compression_pct)">
+                {{ cppData.yield_compression_pct }}<span class="yield-unit">%</span>
+              </div>
             </div>
-            <div class="kpi-card accent">
-              <div class="kpi-label">AVG</div>
-              <div class="kpi-value">{{ cppTemperature.avg }}</div>
+            <div class="yield-card" *ngIf="cppData.yield_inspection_pct != null">
+              <div class="yield-label">INSPECTION<br><small>90–100%</small></div>
+              <div class="yield-val" [style.color]="yieldColor(cppData.yield_inspection_pct)">
+                {{ cppData.yield_inspection_pct }}<span class="yield-unit">%</span>
+              </div>
             </div>
           </div>
-          <div class="readings-row" *ngIf="cppTemperature.readings?.length">
-            <span class="readings-label">READINGS</span>
-            <span class="reading-chip" *ngFor="let r of cppTemperature.readings">{{ r }}°C</span>
+
+        </div><!-- /cpp-left -->
+
+        <!-- RIGHT: charts -->
+        <div class="cpp-right">
+
+          <div class="panel-title">// Process Charts</div>
+
+          <!-- Button bar -->
+          <div class="chart-btn-bar">
+            <button class="chart-btn" [class.active]="activeChart==='temperature'" (click)="activeChart='temperature'">Product Temperature</button>
+            <button class="chart-btn" [class.active]="activeChart==='uow'"         (click)="activeChart='uow'">Uniformity of Weight</button>
+            <button class="chart-btn" [class.active]="activeChart==='speed'"       (click)="activeChart='speed'">Speed</button>
+            <button class="chart-btn" [class.active]="activeChart==='precomp'"     (click)="activeChart='precomp'">Pre-Compression Force</button>
+            <button class="chart-btn" [class.active]="activeChart==='maincomp'"    (click)="activeChart='maincomp'">Main Compression Force</button>
           </div>
-        </div>
 
-        <!-- hardness readings -->
-        <div class="section" *ngIf="cppHardness.length > 0">
-          <div class="section-title">// Hardness Readings (N)</div>
-          <div class="readings-row">
-            <span class="reading-chip" *ngFor="let r of cppHardness">{{ r }}</span>
-          </div>
-        </div>
+          <!-- Chart panel fills remaining height -->
+          <div class="chart-panel">
 
-        <!-- uniformity of weight -->
-        <div class="section" *ngIf="cppWeight">
-          <div class="section-title">// Uniformity of Weight</div>
-          <div class="kpi-row">
-            <div class="kpi-card">
-              <div class="kpi-label">MIN WT</div>
-              <div class="kpi-value">{{ cppWeight.min_wt }}<span class="kpi-unit">mg</span></div>
-              <div class="kpi-sub">{{ cppWeight.min_pct }}%</div>
-            </div>
-            <div class="kpi-card accent">
-              <div class="kpi-label">AVG WT</div>
-              <div class="kpi-value">{{ cppWeight.avg_wt }}<span class="kpi-unit">mg</span></div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">MAX WT</div>
-              <div class="kpi-value">{{ cppWeight.max_wt }}<span class="kpi-unit">mg</span></div>
-              <div class="kpi-sub">{{ cppWeight.max_pct }}%</div>
-            </div>
-          </div>
-        </div>
+            <!-- ── Product Temperature ── -->
+            <ng-container *ngIf="activeChart==='temperature' && cppTemperature?.readings?.length">
+              <div class="chart-meta-row">
+                <span class="chart-meta-item">MIN <strong>{{ cppTemperature!.min }}°C</strong></span>
+                <span class="chart-meta-item">AVG <strong>{{ cppTemperature!.avg }}°C</strong></span>
+                <span class="chart-meta-item">MAX <strong>{{ cppTemperature!.max }}°C</strong></span>
+                <span class="chart-range">NMT 50°C</span>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 520 210" class="chart-svg">
+                  <!-- Y-axis -->
+                  <ng-container *ngFor="let t of tempYTicks">
+                    <line [attr.x1]="65" [attr.x2]="500" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+                    <text [attr.x]="60" [attr.y]="t.y + 3.5" class="axis-label" text-anchor="end">{{ t.label }}</text>
+                  </ng-container>
+                  <!-- Axis lines -->
+                  <line x1="65" x2="500" y1="170" y2="170" class="axis-line"/>
+                  <line x1="65" x2="65"  y1="15"  y2="170" class="axis-line"/>
+                  <!-- X-axis labels -->
+                  <ng-container *ngFor="let xl of tempXLabels">
+                    <text [attr.x]="xl.x" y="183" class="axis-label" text-anchor="middle">{{ xl.label }}</text>
+                  </ng-container>
+                  <!-- Axis titles -->
+                  <text x="13"  y="95"  class="axis-title" text-anchor="middle" transform="rotate(-90,13,95)">Temp (°C)</text>
+                  <text x="282" y="200" class="axis-title" text-anchor="middle">Reading No.</text>
+                  <!-- Chart -->
+                  <path [attr.d]="tempArea" class="chart-area"/>
+                  <polyline [attr.points]="tempLine" class="chart-line"/>
+                </svg>
+              </div>
+            </ng-container>
 
-      </ng-container>
-    </div>
+            <!-- ── Uniformity of Weight ── -->
+            <ng-container *ngIf="activeChart==='uow' && uowChart.avgLine">
+              <div class="chart-meta-row">
+                <span class="legend-item legend-min">MIN WT</span>
+                <span class="legend-item legend-avg">AVG WT</span>
+                <span class="legend-item legend-max">MAX WT</span>
+                <span class="chart-range">275.5–304.5 mg</span>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 520 210" class="chart-svg">
+                  <ng-container *ngFor="let t of uowChart.yTicks">
+                    <line [attr.x1]="65" [attr.x2]="500" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+                    <text [attr.x]="60" [attr.y]="t.y + 3.5" class="axis-label" text-anchor="end">{{ t.label }}</text>
+                  </ng-container>
+                  <line x1="65" x2="500" y1="170" y2="170" class="axis-line"/>
+                  <line x1="65" x2="65"  y1="15"  y2="170" class="axis-line"/>
+                  <ng-container *ngFor="let xl of uowChart.xLabels">
+                    <text [attr.x]="xl.x" y="183" class="axis-label" text-anchor="middle">{{ xl.label }}</text>
+                  </ng-container>
+                  <text x="13"  y="95"  class="axis-title" text-anchor="middle" transform="rotate(-90,13,95)">Weight (mg)</text>
+                  <text x="282" y="200" class="axis-title" text-anchor="middle">Reading No.</text>
+                  <polyline [attr.points]="uowChart.minLine" class="chart-line line-pass"/>
+                  <polyline [attr.points]="uowChart.avgLine" class="chart-line"/>
+                  <polyline [attr.points]="uowChart.maxLine" class="chart-line line-warn"/>
+                </svg>
+              </div>
+            </ng-container>
 
-    <!-- ── CQA TAB ── -->
-    <div class="tab-content" *ngIf="activeTab === 1">
+            <!-- ── Speed ── -->
+            <ng-container *ngIf="activeChart==='speed' && speedBars.length">
+              <div class="chart-meta-row">
+                <span class="chart-range">05–30 RPM</span>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 520 210" class="chart-svg">
+                  <ng-container *ngFor="let t of speedYTicks">
+                    <line [attr.x1]="65" [attr.x2]="500" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+                    <text [attr.x]="60" [attr.y]="t.y + 3.5" class="axis-label" text-anchor="end">{{ t.label }}</text>
+                  </ng-container>
+                  <line x1="65" x2="500" y1="170" y2="170" class="axis-line"/>
+                  <line x1="65" x2="65"  y1="15"  y2="170" class="axis-line"/>
+                  <ng-container *ngFor="let b of speedBars; let i = index">
+                    <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.barH" class="bar-rect">
+                      <title>Reading {{ i + 1 }}: {{ b.v }} RPM</title>
+                    </rect>
+                    <text [attr.x]="b.cx" y="183" class="axis-label" text-anchor="middle">{{ i + 1 }}</text>
+                    <text *ngIf="b.barH > 16" [attr.x]="b.cx" [attr.y]="b.y - 3" class="bar-label" text-anchor="middle">{{ b.v }}</text>
+                  </ng-container>
+                  <text x="13"  y="95"  class="axis-title" text-anchor="middle" transform="rotate(-90,13,95)">RPM</text>
+                  <text x="282" y="200" class="axis-title" text-anchor="middle">Reading No.</text>
+                </svg>
+              </div>
+            </ng-container>
+
+            <!-- ── Pre-Compression Force ── -->
+            <ng-container *ngIf="activeChart==='precomp' && preCompBars.length">
+              <div class="chart-meta-row">
+                <span class="chart-range">0.5–4.0 kN</span>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 520 210" class="chart-svg">
+                  <ng-container *ngFor="let t of preCompYTicks">
+                    <line [attr.x1]="65" [attr.x2]="500" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+                    <text [attr.x]="60" [attr.y]="t.y + 3.5" class="axis-label" text-anchor="end">{{ t.label }}</text>
+                  </ng-container>
+                  <line x1="65" x2="500" y1="170" y2="170" class="axis-line"/>
+                  <line x1="65" x2="65"  y1="15"  y2="170" class="axis-line"/>
+                  <ng-container *ngFor="let b of preCompBars; let i = index">
+                    <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.barH" class="bar-rect">
+                      <title>Reading {{ i + 1 }}: {{ b.v }} kN</title>
+                    </rect>
+                    <text [attr.x]="b.cx" y="183" class="axis-label" text-anchor="middle">{{ i + 1 }}</text>
+                    <text *ngIf="b.barH > 16" [attr.x]="b.cx" [attr.y]="b.y - 3" class="bar-label" text-anchor="middle">{{ b.v }}</text>
+                  </ng-container>
+                  <text x="13"  y="95"  class="axis-title" text-anchor="middle" transform="rotate(-90,13,95)">Force (kN)</text>
+                  <text x="282" y="200" class="axis-title" text-anchor="middle">Reading No.</text>
+                </svg>
+              </div>
+            </ng-container>
+
+            <!-- ── Main Compression Force ── -->
+            <ng-container *ngIf="activeChart==='maincomp' && mainCompBars.length">
+              <div class="chart-meta-row">
+                <span class="chart-range">2.0–5.0 kN</span>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 520 210" class="chart-svg">
+                  <ng-container *ngFor="let t of mainCompYTicks">
+                    <line [attr.x1]="65" [attr.x2]="500" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+                    <text [attr.x]="60" [attr.y]="t.y + 3.5" class="axis-label" text-anchor="end">{{ t.label }}</text>
+                  </ng-container>
+                  <line x1="65" x2="500" y1="170" y2="170" class="axis-line"/>
+                  <line x1="65" x2="65"  y1="15"  y2="170" class="axis-line"/>
+                  <ng-container *ngFor="let b of mainCompBars; let i = index">
+                    <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.barH" class="bar-rect">
+                      <title>Reading {{ i + 1 }}: {{ b.v }} kN</title>
+                    </rect>
+                    <text [attr.x]="b.cx" y="183" class="axis-label" text-anchor="middle">{{ i + 1 }}</text>
+                    <text *ngIf="b.barH > 16" [attr.x]="b.cx" [attr.y]="b.y - 3" class="bar-label" text-anchor="middle">{{ b.v }}</text>
+                  </ng-container>
+                  <text x="13"  y="95"  class="axis-title" text-anchor="middle" transform="rotate(-90,13,95)">Force (kN)</text>
+                  <text x="282" y="200" class="axis-title" text-anchor="middle">Reading No.</text>
+                </svg>
+              </div>
+            </ng-container>
+
+          </div><!-- /chart-panel -->
+        </div><!-- /cpp-right -->
+      </div><!-- /cpp-layout -->
+    </div><!-- /cpp-tab -->
+
+    <!-- ══ CQA TAB (no scroll, two-column layout) ══ -->
+    <div class="tab-content cqa-tab" *ngIf="activeTab === 1">
 
       <div class="loading-box" *ngIf="cqaLoading">
-        <div class="spinner"></div>
-        <span>LOADING CQA DATA…</span>
+        <div class="spinner"></div><span>LOADING CQA DATA…</span>
       </div>
-
       <div class="error-box" *ngIf="cqaError && !cqaLoading">
-        <i class="pi pi-exclamation-triangle"></i>
-        CQA data not available for batch {{ batchNo }}
+        <i class="pi pi-exclamation-triangle"></i> CQA data not available for batch {{ batchNo }}
       </div>
 
-      <ng-container *ngIf="!cqaLoading && !cqaError && cqaData">
+      <div class="cqa-layout" *ngIf="!cqaLoading && !cqaError && cqaData">
 
-        <!-- assay -->
-        <div class="section" *ngIf="cqaAssay">
-          <div class="section-title">// Assay</div>
-          <div class="kpi-row">
-            <div class="kpi-card" *ngIf="cqaAssay.artemether_pct != null">
-              <div class="kpi-label">ARTEMETHER</div>
-              <div class="kpi-value" [style.color]="qcColor(cqaAssay.artemether_pct)">{{ cqaAssay.artemether_pct }}%</div>
-            </div>
-            <div class="kpi-card" *ngIf="cqaAssay.lumefantrine_pct != null">
-              <div class="kpi-label">LUMEFANTRINE</div>
-              <div class="kpi-value" [style.color]="qcColor(cqaAssay.lumefantrine_pct)">{{ cqaAssay.lumefantrine_pct }}%</div>
-            </div>
-          </div>
-        </div>
+        <!-- LEFT: quality parameters + impurities table -->
+        <div class="cqa-left">
 
-        <!-- in-process blend -->
-        <div class="section" *ngIf="cqaBlend">
-          <div class="section-title">// In-Process Blend</div>
-          <div class="kpi-row">
-            <div class="kpi-card" *ngIf="cqaBlend.assay_artemether_pct != null">
-              <div class="kpi-label">ARTEMETHER (BLEND)</div>
-              <div class="kpi-value" [style.color]="qcColor(cqaBlend.assay_artemether_pct)">{{ cqaBlend.assay_artemether_pct }}%</div>
-            </div>
-            <div class="kpi-card" *ngIf="cqaBlend.assay_lumefantrine_pct != null">
-              <div class="kpi-label">LUMEFANTRINE (BLEND)</div>
-              <div class="kpi-value" [style.color]="qcColor(cqaBlend.assay_lumefantrine_pct)">{{ cqaBlend.assay_lumefantrine_pct }}%</div>
-            </div>
-            <div class="kpi-card" *ngIf="cqaBlend.lod_pct != null">
-              <div class="kpi-label">LOD (%)</div>
-              <div class="kpi-value">{{ cqaBlend.lod_pct }}%</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- dissolution -->
-        <div class="section" *ngIf="cqaDissolution">
-          <div class="section-title">// Dissolution</div>
-          <p-table [value]="[cqaDissolution]" styleClass="caliber-table detail-table">
+          <div class="panel-title">// Quality Parameters</div>
+          <p-table [value]="cqaRows" styleClass="caliber-table detail-table">
             <ng-template pTemplate="header">
-              <tr>
-                <th>COMPOUND / TIME</th>
-                <th>MIN</th>
-                <th>AVG</th>
-                <th>MAX</th>
-              </tr>
+              <tr><th>PARAMETER</th><th>VALUE</th></tr>
             </ng-template>
-            <ng-template pTemplate="body" let-d>
-              <tr *ngIf="d.artemether_1hr">
-                <td class="param-label">Artemether — 1 hr</td>
-                <td [style.color]="qcColor(d.artemether_1hr.min)">{{ d.artemether_1hr.min }}%</td>
-                <td [style.color]="qcColor(d.artemether_1hr.avg)"><strong>{{ d.artemether_1hr.avg }}%</strong></td>
-                <td [style.color]="qcColor(d.artemether_1hr.max)">{{ d.artemether_1hr.max }}%</td>
-              </tr>
-              <tr *ngIf="d.artemether_3hr">
-                <td class="param-label">Artemether — 3 hr</td>
-                <td [style.color]="qcColor(d.artemether_3hr.min)">{{ d.artemether_3hr.min }}%</td>
-                <td [style.color]="qcColor(d.artemether_3hr.avg)"><strong>{{ d.artemether_3hr.avg }}%</strong></td>
-                <td [style.color]="qcColor(d.artemether_3hr.max)">{{ d.artemether_3hr.max }}%</td>
-              </tr>
-              <tr *ngIf="d.lumefantrine">
-                <td class="param-label">Lumefantrine</td>
-                <td [style.color]="qcColor(d.lumefantrine.min)">{{ d.lumefantrine.min }}%</td>
-                <td [style.color]="qcColor(d.lumefantrine.avg)"><strong>{{ d.lumefantrine.avg }}%</strong></td>
-                <td [style.color]="qcColor(d.lumefantrine.max)">{{ d.lumefantrine.max }}%</td>
+            <ng-template pTemplate="body" let-row>
+              <tr>
+                <td class="param-label">{{ row.label }}</td>
+                <td class="param-value" [style.color]="row.color">{{ row.value }}</td>
               </tr>
             </ng-template>
           </p-table>
-        </div>
 
-        <!-- related substances (HPLC) -->
-        <div class="section" *ngIf="cqaImpurities.length > 0">
-          <div class="section-title">// Related Substances (HPLC)</div>
-          <div class="impurity-grid">
-            <div class="impurity-card" *ngFor="let imp of cqaImpurities">
-              <div class="imp-label">{{ imp.key }}</div>
-              <div class="imp-bar-wrap">
-                <p-progressBar
-                  [value]="imp.val"
-                  [showValue]="false"
-                  [style]="{ height:'4px' }"
-                  [styleClass]="imp.val < 75 ? 'qc-fail' : imp.val < 88 ? 'qc-hold' : 'qc-pass'">
-                </p-progressBar>
-              </div>
-              <div class="imp-value" [style.color]="qcColor(imp.val)">{{ imp.val }}%</div>
-            </div>
+          <div class="panel-title" style="margin-top:20px" *ngIf="cqaImpurities.length > 0">// Related Substances (HPLC)</div>
+          <p-table [value]="cqaImpurities" styleClass="caliber-table detail-table" *ngIf="cqaImpurities.length > 0">
+            <ng-template pTemplate="header">
+              <tr><th>IMPURITY</th><th>VALUE</th></tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-imp>
+              <tr>
+                <td class="param-label">{{ imp.key }}</td>
+                <td class="param-value">{{ imp.val }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+
+        </div><!-- /cqa-left -->
+
+        <!-- RIGHT: chart buttons + chart panel -->
+        <div class="cqa-right">
+
+          <div class="panel-title">// Quality Charts</div>
+
+          <!-- Button bar -->
+          <div class="chart-btn-bar">
+            <button class="chart-btn" [class.active]="activeCqaChart==='dissolution'" (click)="activeCqaChart='dissolution'">Dissolution</button>
+            <button class="chart-btn" [class.active]="activeCqaChart==='assay'"       (click)="activeCqaChart='assay'">Assay</button>
           </div>
-        </div>
 
-      </ng-container>
-    </div>
+          <!-- Chart panel fills remaining height -->
+          <div class="chart-panel">
+
+            <!-- ── Dissolution grouped bar chart ── -->
+            <ng-container *ngIf="activeCqaChart==='dissolution' && dissolutionChart.groups.length">
+              <div class="chart-meta-row">
+                <span class="legend-item legend-min">MIN</span>
+                <span class="legend-item legend-avg">AVG</span>
+                <span class="legend-item legend-max">MAX</span>
+                <span class="chart-range" style="margin-left:auto">Art.1hr NLT 45% · Art.3hr NLT 70% · Lumef. NLT 70%</span>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 520 210" class="chart-svg">
+                  <!-- Y-axis -->
+                  <ng-container *ngFor="let t of dissolutionChart.yTicks">
+                    <line [attr.x1]="65" [attr.x2]="500" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+                    <text [attr.x]="60" [attr.y]="t.y + 3.5" class="axis-label" text-anchor="end">{{ t.label }}</text>
+                  </ng-container>
+                  <!-- Axis lines -->
+                  <line x1="65" x2="500" y1="170" y2="170" class="axis-line"/>
+                  <line x1="65" x2="65"  y1="15"  y2="170" class="axis-line"/>
+                  <!-- Grouped bars -->
+                  <ng-container *ngFor="let g of dissolutionChart.groups">
+                    <ng-container *ngFor="let b of g.bars">
+                      <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h"
+                            [attr.fill]="b.color" style="opacity:0.8">
+                        <title>{{ g.label }}: {{ b.v }}%</title>
+                      </rect>
+                      <text *ngIf="b.h > 14" [attr.x]="b.x + b.w/2" [attr.y]="b.y - 3" class="bar-label" text-anchor="middle">{{ b.v }}</text>
+                    </ng-container>
+                    <text [attr.x]="g.labelX" y="183" class="axis-label" text-anchor="middle">{{ g.label }}</text>
+                  </ng-container>
+                  <!-- Axis titles -->
+                  <text x="13"  y="95"  class="axis-title" text-anchor="middle" transform="rotate(-90,13,95)">Dissolution (%)</text>
+                  <text x="282" y="200" class="axis-title" text-anchor="middle">Compound / Time-point</text>
+                </svg>
+              </div>
+            </ng-container>
+
+            <!-- ── Assay bar chart ── -->
+            <ng-container *ngIf="activeCqaChart==='assay' && assayBars.length">
+              <div class="chart-meta-row">
+                <span class="chart-range">Spec: 95–105%</span>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 520 210" class="chart-svg">
+                  <!-- Y-axis -->
+                  <ng-container *ngFor="let t of assayYTicks">
+                    <line [attr.x1]="65" [attr.x2]="500" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+                    <text [attr.x]="60" [attr.y]="t.y + 3.5" class="axis-label" text-anchor="end">{{ t.label }}</text>
+                  </ng-container>
+                  <!-- Axis lines -->
+                  <line x1="65" x2="500" y1="170" y2="170" class="axis-line"/>
+                  <line x1="65" x2="65"  y1="15"  y2="170" class="axis-line"/>
+                  <!-- Bars -->
+                  <ng-container *ngFor="let b of assayBars; let i = index">
+                    <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.barH" class="bar-rect">
+                      <title>{{ b.label }}: {{ b.v }}%</title>
+                    </rect>
+                    <text [attr.x]="b.cx" y="183" class="axis-label" text-anchor="middle">{{ b.label }}</text>
+                    <text *ngIf="b.barH > 16" [attr.x]="b.cx" [attr.y]="b.y - 3" class="bar-label" text-anchor="middle">{{ b.v }}%</text>
+                  </ng-container>
+                  <!-- Axis titles -->
+                  <text x="13"  y="95"  class="axis-title" text-anchor="middle" transform="rotate(-90,13,95)">Assay (%)</text>
+                  <text x="282" y="200" class="axis-title" text-anchor="middle">Compound</text>
+                </svg>
+              </div>
+            </ng-container>
+
+          </div><!-- /chart-panel -->
+        </div><!-- /cqa-right -->
+      </div><!-- /cqa-layout -->
+    </div><!-- /cqa tab -->
 
   </div><!-- /detail-content -->
 </div>

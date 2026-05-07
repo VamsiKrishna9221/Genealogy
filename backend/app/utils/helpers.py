@@ -6,8 +6,8 @@ from app.models.schemas import GenealogyGraph, GenealogyNode, GenealogyEdge
 
 
 def _get_loader():
-    from app.routers import api
-    return api.loader
+    from app.routers.api import get_loader
+    return get_loader()
 
 
 def get_category_level(category: str) -> int:
@@ -16,14 +16,11 @@ def get_category_level(category: str) -> int:
 
 def create_edge_with_metrics(source: str, target: str, label: str, child_batch_size: float = 0) -> GenealogyEdge:
     edge_id = f"{source}-{target}"
-    source_batch = _get_loader().get_batch_by_number(source)
-    product_code = source_batch.product_code if source_batch else ''
-    from app.utils.mock_data import generate_mock_test_results
 
-    test_results = generate_mock_test_results(source, product_code)
+    test_results = _get_loader().get_test_results_for_batch(source)
     test_total = test_results['total_tests']
     test_passed = test_results['passed_tests']
-    test_failed = test_total - test_passed
+    test_failed = test_results['failed_tests']
     pass_rate = test_results['pass_rate']
 
     if pass_rate >= 95:
@@ -87,13 +84,11 @@ def build_graph_from_tree(tree: Dict, depth: int = 0,
     if batch_no not in existing_ids:
         has_upstream = len(tree.get('components', [])) > 0
         has_downstream = _get_loader().has_downstream(batch_no)
-        product_code = batch['product_code'] if isinstance(batch, dict) else batch.product_code
-        from app.utils.mock_data import generate_mock_test_results
-        test_results = generate_mock_test_results(batch_no, product_code)
+        test_results = _get_loader().get_test_results_for_batch(batch_no)
         batch_dict = batch if isinstance(batch, dict) else batch.model_dump()
         batch_dict['test_total'] = test_results['total_tests']
         batch_dict['test_passed'] = test_results['passed_tests']
-        batch_dict['test_failed'] = test_results['total_tests'] - test_results['passed_tests']
+        batch_dict['test_failed'] = test_results['failed_tests']
         batch_dict['test_pass_rate'] = test_results['pass_rate']
         node = GenealogyNode(
             id=batch_no,
@@ -158,13 +153,11 @@ def build_downstream_graph_from_tree(tree: Dict, depth: int = 0,
     if batch_no not in existing_ids:
         has_upstream = _get_loader().has_upstream(batch_no)
         has_downstream = len(tree.get('products', [])) > 0
-        product_code = batch.product_code
-        from app.utils.mock_data import generate_mock_test_results
-        test_results = generate_mock_test_results(batch_no, product_code)
+        test_results = _get_loader().get_test_results_for_batch(batch_no)
         batch_dict = batch.model_dump()
         batch_dict['test_total'] = test_results['total_tests']
         batch_dict['test_passed'] = test_results['passed_tests']
-        batch_dict['test_failed'] = test_results['total_tests'] - test_results['passed_tests']
+        batch_dict['test_failed'] = test_results['failed_tests']
         batch_dict['test_pass_rate'] = test_results['pass_rate']
 
         node = GenealogyNode(

@@ -3,7 +3,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   BatchSummary, DashboardData, GenealogyGraph, CppData, CqaData,
-  ExpandNodeRequest, ExpandNodeResponse, TraceResult, GenealogyAnalytics
+  ExpandNodeRequest, ExpandNodeResponse, TraceResult, GenealogyAnalytics,
+  BatchTrendsData, VendorBatch, Plant
 } from '../models/batch.model';
 import { environment } from '../../../environments/environment';
 
@@ -13,8 +14,33 @@ const API_BASE = environment.apiBase;
 export class GenealogyService {
   constructor(private http: HttpClient) {}
 
-  getProducts(): Observable<string[]> {
-    return this.http.get<string[]>(`${API_BASE}/products`);
+  getPlants(): Observable<Plant[]> {
+    return this.http.get<Plant[]>(`${API_BASE}/plants`);
+  }
+
+  getProducts(plantSk = 3): Observable<string[]> {
+    return this.http.get<string[]>(`${API_BASE}/products`, {
+      params: new HttpParams().set('plant_sk', plantSk)
+    });
+  }
+
+  getProductNames(plantSk = 3): Observable<Record<string, string>> {
+    return this.http.get<Record<string, string>>(`${API_BASE}/product-names`, {
+      params: new HttpParams().set('plant_sk', plantSk)
+    });
+  }
+
+  getProductTypes(plantSk = 3): Observable<Record<string, string>> {
+    return this.http.get<Record<string, string>>(`${API_BASE}/product-types`, {
+      params: new HttpParams().set('plant_sk', plantSk)
+    });
+  }
+
+  getProductTypesByDate(plantSk = 3, startDate?: string, endDate?: string): Observable<Record<string, string>> {
+    let params = new HttpParams().set('plant_sk', plantSk);
+    if (startDate) params = params.set('start_date', startDate);
+    if (endDate)   params = params.set('end_date', endDate);
+    return this.http.get<Record<string, string>>(`${API_BASE}/product-types-by-date`, { params });
   }
 
   getManufacturers(): Observable<string[]> {
@@ -91,5 +117,14 @@ export class GenealogyService {
 
   getBatchCqa(batchNo: string): Observable<CqaData> {
     return this.http.get<CqaData>(`${API_BASE}/batch-cqa/${batchNo}`);
+  }
+
+  getBatchTrends(): Observable<BatchTrendsData> {
+    return this.http.get<BatchTrendsData>(`${API_BASE}/batch-trends`);
+  }
+
+  getVendorBatches(vendorName: string): Observable<VendorBatch[]> {
+    const params = new HttpParams().set('vendor_name', vendorName);
+    return this.http.get<VendorBatch[]>(`${API_BASE}/vendor-batches`, { params });
   }
 }

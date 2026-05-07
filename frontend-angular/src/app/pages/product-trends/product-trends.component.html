@@ -1,0 +1,602 @@
+<div class="trends-shell">
+
+  <!-- ── global SVG gradient & filter defs ── -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden">
+    <defs>
+      <linearGradient id="gAccent"  x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#0037D3" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#0037D3" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gPass"    x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#0b8043" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#0b8043" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gInspect" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#ff6b35" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#ff6b35" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gWarn"    x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#ff9800" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#ff9800" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gD10"     x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#4fc3f7" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#4fc3f7" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gD90"     x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#ef5350" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#ef5350" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="dotGlow" x="-80%" y="-80%" width="260%" height="260%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="back-btn" (click)="goBack()"><i class="pi pi-arrow-left"></i></button>
+    <div class="topbar-sep"></div>
+    <div class="logo">CALIBER</div>
+    <div class="topbar-sep"></div>
+    <span class="topbar-title">Product Trends — All Batches</span>
+  </div>
+
+  <!-- LOADING / ERROR -->
+  <div class="loading-box" *ngIf="loading">
+    <div class="spinner"></div><span>LOADING TREND DATA…</span>
+  </div>
+  <div class="error-box" *ngIf="error && !loading">
+    <i class="pi pi-exclamation-triangle"></i> Trend data unavailable
+  </div>
+
+  <!-- CONTENT -->
+  <div class="trends-content" *ngIf="!loading && !error && trendsData">
+
+    <!-- Tab bar -->
+    <div class="tab-bar">
+      <div class="tab-item" [class.active]="activeTab === 0" (click)="activeTab = 0">
+        <i class="pi pi-cog"></i><span>CPP</span>
+      </div>
+      <div class="tab-item" [class.active]="activeTab === 1" (click)="activeTab = 1">
+        <i class="pi pi-chart-bar"></i><span>CQA</span>
+      </div>
+      <div class="tab-item" [class.active]="activeTab === 2" (click)="activeTab = 2">
+        <i class="pi pi-chart-line"></i><span>CMA — Artemether</span>
+      </div>
+      <div class="tab-item" [class.active]="activeTab === 3" (click)="activeTab = 3">
+        <i class="pi pi-chart-line"></i><span>CMA — Lumefantrine</span>
+      </div>
+    </div>
+
+    <!-- ══ CPP TAB ══ -->
+    <div class="tab-content" *ngIf="activeTab === 0">
+      <div class="chart-btn-bar">
+        <button class="chart-btn" [class.active]="activeCppChart==='yield'"    (click)="activeCppChart='yield'">Yield</button>
+        <button class="chart-btn" [class.active]="activeCppChart==='lod'"      (click)="activeCppChart='lod'">LOD</button>
+        <button class="chart-btn" [class.active]="activeCppChart==='drying'"   (click)="activeCppChart='drying'">Drying Time</button>
+        <button class="chart-btn" [class.active]="activeCppChart==='impeller'" (click)="activeCppChart='impeller'">Impeller Load</button>
+        <button class="chart-btn" [class.active]="activeCppChart==='temp'"     (click)="activeCppChart='temp'">Product Temp</button>
+      </div>
+
+      <!-- Yield -->
+      <ng-container *ngIf="activeCppChart==='yield'">
+        <div class="chart-header">
+          <span class="chart-title">Yield Across Batches</span>
+          <span class="chart-range">Blending: 96–100% · Compression: 91–100% · Inspection: 90–100%</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-dot" style="background:var(--accent)"></span><span class="legend-lbl">Blending</span>
+          <span class="legend-dot" style="background:var(--pass)"></span><span class="legend-lbl">Compression</span>
+          <span class="legend-dot" style="background:#ff6b35"></span><span class="legend-lbl">Inspection</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cpp.yield_blending)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cpp.batches)">
+              <rect [attr.x]="xl.x-15" y="182" width="30" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="191" class="axis-label x-lbl" text-anchor="middle">{{xl.label}}</text>
+            </ng-container>
+            <!-- gradient area fills — back-to-front -->
+            <path [attr.d]="areaPath(trendsData.cpp.yield_inspection)"  fill="url(#gInspect)"/>
+            <path [attr.d]="areaPath(trendsData.cpp.yield_compression)" fill="url(#gPass)"/>
+            <path [attr.d]="areaPath(trendsData.cpp.yield_blending)"    fill="url(#gAccent)"/>
+            <!-- bold lines -->
+            <polyline [attr.points]="scalePoints(trendsData.cpp.yield_blending)"    style="fill:none;stroke:var(--accent);stroke-width:2.5"/>
+            <polyline [attr.points]="scalePoints(trendsData.cpp.yield_compression)" style="fill:none;stroke:var(--pass);stroke-width:2.5"/>
+            <polyline [attr.points]="scalePoints(trendsData.cpp.yield_inspection)"  style="fill:none;stroke:#ff6b35;stroke-width:2.5"/>
+            <!-- dots with glow -->
+            <ng-container *ngFor="let d of dots(trendsData.cpp.yield_blending, trendsData.cpp.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:var(--accent)" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <ng-container *ngFor="let d of dots(trendsData.cpp.yield_compression, trendsData.cpp.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:var(--pass)" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <ng-container *ngFor="let d of dots(trendsData.cpp.yield_inspection, trendsData.cpp.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:#ff6b35" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Yield (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">Batch No.</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <!-- LOD -->
+      <ng-container *ngIf="activeCppChart==='lod'">
+        <div class="chart-header">
+          <span class="chart-title">LOD % Across Batches</span>
+          <span class="chart-range">Spec: 1.5–2.5% w/w</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cpp.lod_percent)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cpp.batches)">
+              <rect [attr.x]="xl.x-15" y="182" width="30" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="191" class="axis-label x-lbl" text-anchor="middle">{{xl.label}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cpp.lod_percent)" fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cpp.lod_percent)" class="chart-line"/>
+            <ng-container *ngFor="let d of dots(trendsData.cpp.lod_percent, trendsData.cpp.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" class="dot-accent" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">LOD (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">Batch No.</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <!-- Drying Time -->
+      <ng-container *ngIf="activeCppChart==='drying'">
+        <div class="chart-header">
+          <span class="chart-title">Drying Time Across Batches</span>
+          <span class="chart-range">Minutes</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cpp.drying_time_min)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cpp.batches)">
+              <rect [attr.x]="xl.x-15" y="182" width="30" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="191" class="axis-label x-lbl" text-anchor="middle">{{xl.label}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cpp.drying_time_min)" fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cpp.drying_time_min)" class="chart-line"/>
+            <ng-container *ngFor="let d of dots(trendsData.cpp.drying_time_min, trendsData.cpp.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" class="dot-accent" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}} min</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Time (min)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">Batch No.</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <!-- Impeller Load -->
+      <ng-container *ngIf="activeCppChart==='impeller'">
+        <div class="chart-header">
+          <span class="chart-title">Final Impeller Load Across Batches</span>
+          <span class="chart-range">10 ± 5 kW</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cpp.final_impeller_load_kw)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cpp.batches)">
+              <rect [attr.x]="xl.x-15" y="182" width="30" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="191" class="axis-label x-lbl" text-anchor="middle">{{xl.label}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cpp.final_impeller_load_kw)" fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cpp.final_impeller_load_kw)" class="chart-line"/>
+            <ng-container *ngFor="let d of dots(trendsData.cpp.final_impeller_load_kw, trendsData.cpp.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" class="dot-accent" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}} kW</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Load (kW)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">Batch No.</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <!-- Product Temp Avg -->
+      <ng-container *ngIf="activeCppChart==='temp'">
+        <div class="chart-header">
+          <span class="chart-title">Product Temperature (Avg) Across Batches</span>
+          <span class="chart-range">NMT 50°C</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cpp.product_temp_avg)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cpp.batches)">
+              <rect [attr.x]="xl.x-15" y="182" width="30" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="191" class="axis-label x-lbl" text-anchor="middle">{{xl.label}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cpp.product_temp_avg)" fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cpp.product_temp_avg)" class="chart-line"/>
+            <ng-container *ngFor="let d of dots(trendsData.cpp.product_temp_avg, trendsData.cpp.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" class="dot-accent" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}°C</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Temp (°C)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">Batch No.</text>
+          </svg>
+        </div>
+      </ng-container>
+
+    </div><!-- /CPP tab -->
+
+    <!-- ══ CQA TAB ══ -->
+    <div class="tab-content" *ngIf="activeTab === 1">
+      <div class="chart-btn-bar">
+        <button class="chart-btn" [class.active]="activeCqaChart==='assay'"       (click)="activeCqaChart='assay'">Assay</button>
+        <button class="chart-btn" [class.active]="activeCqaChart==='lod'"         (click)="activeCqaChart='lod'">LOD</button>
+        <button class="chart-btn" [class.active]="activeCqaChart==='dissolution'" (click)="activeCqaChart='dissolution'">Dissolution</button>
+        <button class="chart-btn" [class.active]="activeCqaChart==='blend'"       (click)="activeCqaChart='blend'">Blend Assay</button>
+      </div>
+
+      <!-- Assay -->
+      <ng-container *ngIf="activeCqaChart==='assay'">
+        <div class="chart-header">
+          <span class="chart-title">Assay Across Batches</span>
+          <span class="chart-range">Spec: 95–105%</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-dot" style="background:var(--accent)"></span><span class="legend-lbl">Artemether</span>
+          <span class="legend-dot" style="background:var(--pass)"></span><span class="legend-lbl">Lumefantrine</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cqa.assay_artemether)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cqa.batches)">
+              <rect [attr.x]="xl.x-15" y="182" width="30" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="191" class="axis-label x-lbl" text-anchor="middle">{{xl.label}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cqa.assay_lumefantrine)" fill="url(#gPass)"/>
+            <path [attr.d]="areaPath(trendsData.cqa.assay_artemether)"   fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cqa.assay_artemether)"   style="fill:none;stroke:var(--accent);stroke-width:2.5"/>
+            <polyline [attr.points]="scalePoints(trendsData.cqa.assay_lumefantrine)" style="fill:none;stroke:var(--pass);stroke-width:2.5"/>
+            <ng-container *ngFor="let d of dots(trendsData.cqa.assay_artemether, trendsData.cqa.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:var(--accent)" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <ng-container *ngFor="let d of dots(trendsData.cqa.assay_lumefantrine, trendsData.cqa.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:var(--pass)" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Assay (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">Batch No.</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <!-- LOD -->
+      <ng-container *ngIf="activeCqaChart==='lod'">
+        <div class="chart-header">
+          <span class="chart-title">LOD % Across Batches</span>
+          <span class="chart-range">Spec: NMT 4%</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cqa.lod_pct)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cqa.batches)">
+              <rect [attr.x]="xl.x-15" y="182" width="30" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="191" class="axis-label x-lbl" text-anchor="middle">{{xl.label}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cqa.lod_pct)" fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cqa.lod_pct)" class="chart-line"/>
+            <ng-container *ngFor="let d of dots(trendsData.cqa.lod_pct, trendsData.cqa.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" class="dot-accent" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">LOD (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">Batch No.</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <!-- Dissolution -->
+      <ng-container *ngIf="activeCqaChart==='dissolution'">
+        <div class="chart-header">
+          <span class="chart-title">Dissolution (Avg) Across Batches</span>
+          <span class="chart-range">Art 1hr: NLT 45% · Art 3hr: NLT 70% · Lumef: NLT 70%</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-dot" style="background:var(--accent)"></span><span class="legend-lbl">Art 1hr</span>
+          <span class="legend-dot" style="background:var(--pass)"></span><span class="legend-lbl">Art 3hr</span>
+          <span class="legend-dot" style="background:#ff9800"></span><span class="legend-lbl">Lumefantrine</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cqa.dissolution_art_1hr_avg)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cqa.batches)">
+              <rect [attr.x]="xl.x-15" y="182" width="30" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="191" class="axis-label x-lbl" text-anchor="middle">{{xl.label}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cqa.dissolution_lumef_avg)"    fill="url(#gWarn)"/>
+            <path [attr.d]="areaPath(trendsData.cqa.dissolution_art_3hr_avg)"  fill="url(#gPass)"/>
+            <path [attr.d]="areaPath(trendsData.cqa.dissolution_art_1hr_avg)"  fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cqa.dissolution_art_1hr_avg)" style="fill:none;stroke:var(--accent);stroke-width:2.5"/>
+            <polyline [attr.points]="scalePoints(trendsData.cqa.dissolution_art_3hr_avg)" style="fill:none;stroke:var(--pass);stroke-width:2.5"/>
+            <polyline [attr.points]="scalePoints(trendsData.cqa.dissolution_lumef_avg)"   style="fill:none;stroke:#ff9800;stroke-width:2.5"/>
+            <ng-container *ngFor="let d of dots(trendsData.cqa.dissolution_art_1hr_avg, trendsData.cqa.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:var(--accent)" filter="url(#dotGlow)"><title>{{d.label}} Art 1hr: {{d.v}}%</title></circle>
+            </ng-container>
+            <ng-container *ngFor="let d of dots(trendsData.cqa.dissolution_art_3hr_avg, trendsData.cqa.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:var(--pass)" filter="url(#dotGlow)"><title>{{d.label}} Art 3hr: {{d.v}}%</title></circle>
+            </ng-container>
+            <ng-container *ngFor="let d of dots(trendsData.cqa.dissolution_lumef_avg, trendsData.cqa.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:#ff9800" filter="url(#dotGlow)"><title>{{d.label}} Lumef: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Dissolution (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">Batch No.</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <!-- Blend Assay -->
+      <ng-container *ngIf="activeCqaChart==='blend'">
+        <div class="chart-header">
+          <span class="chart-title">Lubricated Blend Assay Across Batches</span>
+          <span class="chart-range">Spec: 95–105%</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-dot" style="background:var(--accent)"></span><span class="legend-lbl">Artemether</span>
+          <span class="legend-dot" style="background:var(--pass)"></span><span class="legend-lbl">Lumefantrine</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cqa.blend_assay_artemether)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cqa.batches)">
+              <rect [attr.x]="xl.x-15" y="182" width="30" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="191" class="axis-label x-lbl" text-anchor="middle">{{xl.label}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cqa.blend_assay_lumefantrine)" fill="url(#gPass)"/>
+            <path [attr.d]="areaPath(trendsData.cqa.blend_assay_artemether)"   fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cqa.blend_assay_artemether)"   style="fill:none;stroke:var(--accent);stroke-width:2.5"/>
+            <polyline [attr.points]="scalePoints(trendsData.cqa.blend_assay_lumefantrine)" style="fill:none;stroke:var(--pass);stroke-width:2.5"/>
+            <ng-container *ngFor="let d of dots(trendsData.cqa.blend_assay_artemether, trendsData.cqa.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:var(--accent)" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <ng-container *ngFor="let d of dots(trendsData.cqa.blend_assay_lumefantrine, trendsData.cqa.batches)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" style="fill:var(--pass)" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Assay (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">Batch No.</text>
+          </svg>
+        </div>
+      </ng-container>
+    </div><!-- /CQA tab -->
+
+    <!-- ══ CMA-ARTEMETHER TAB ══ -->
+    <div class="tab-content" *ngIf="activeTab === 2">
+      <div class="chart-btn-bar">
+        <button class="chart-btn" [class.active]="activeCmaArtChart==='assay'" (click)="activeCmaArtChart='assay'">Assay</button>
+        <button class="chart-btn" [class.active]="activeCmaArtChart==='lod'"   (click)="activeCmaArtChart='lod'">LOD</button>
+        <button class="chart-btn" [class.active]="activeCmaArtChart==='psd'"   (click)="activeCmaArtChart='psd'">Particle Size (D10/D50/D90)</button>
+      </div>
+
+      <ng-container *ngIf="activeCmaArtChart==='assay'">
+        <div class="chart-header">
+          <span class="chart-title">Artemether — Assay Across SR Numbers</span>
+          <span class="chart-range">Spec: 97.0–102.0%</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cma_artemether.assay)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cma_artemether.sr_numbers)">
+              <rect [attr.x]="xl.x-20" y="185" width="40" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="194" class="axis-label x-lbl" text-anchor="middle">{{xl.label | slice:0:8}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cma_artemether.assay)" fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cma_artemether.assay)" class="chart-line"/>
+            <ng-container *ngFor="let d of dots(trendsData.cma_artemether.assay, trendsData.cma_artemether.sr_numbers)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" class="dot-accent" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Assay (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">SR Number</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="activeCmaArtChart==='lod'">
+        <div class="chart-header">
+          <span class="chart-title">Artemether — LOD Across SR Numbers</span>
+          <span class="chart-range">Spec: NMT 0.5%</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cma_artemether.lod)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cma_artemether.sr_numbers)">
+              <rect [attr.x]="xl.x-20" y="185" width="40" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="194" class="axis-label x-lbl" text-anchor="middle">{{xl.label | slice:0:8}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cma_artemether.lod)" fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cma_artemether.lod)" class="chart-line"/>
+            <ng-container *ngFor="let d of dots(trendsData.cma_artemether.lod, trendsData.cma_artemether.sr_numbers)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" class="dot-accent" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">LOD (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">SR Number</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="activeCmaArtChart==='psd'">
+        <div class="chart-header">
+          <span class="chart-title">Artemether — Particle Size Across SR Numbers</span>
+          <span class="chart-range">D10: NMT 22µm · D50: 36–68µm · D90: NMT 90µm</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-dot" style="background:#4fc3f7"></span><span class="legend-lbl">D10</span>
+          <span class="legend-dot" style="background:var(--accent)"></span><span class="legend-lbl">D50</span>
+          <span class="legend-dot" style="background:#ef5350"></span><span class="legend-lbl">D90</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cma_artemether.d90)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cma_artemether.sr_numbers)">
+              <rect [attr.x]="xl.x-20" y="185" width="40" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="194" class="axis-label x-lbl" text-anchor="middle">{{xl.label | slice:0:8}}</text>
+            </ng-container>
+            <ng-container *ngFor="let s of multiLine([{values: trendsData.cma_artemether.d10, color:'#4fc3f7', label:'D10'},{values: trendsData.cma_artemether.d50, color:'var(--accent)', label:'D50'},{values: trendsData.cma_artemether.d90, color:'#ef5350', label:'D90'}])">
+              <path [attr.d]="s.area" [attr.fill]="gradUrl(s.color)"/>
+              <polyline [attr.points]="s.points" [style.stroke]="s.color" style="fill:none;stroke-width:2.5"/>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Size (µm)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">SR Number</text>
+          </svg>
+        </div>
+      </ng-container>
+    </div><!-- /CMA-Art tab -->
+
+    <!-- ══ CMA-LUMEFANTRINE TAB ══ -->
+    <div class="tab-content" *ngIf="activeTab === 3">
+      <div class="chart-btn-bar">
+        <button class="chart-btn" [class.active]="activeCmaLumChart==='assay'" (click)="activeCmaLumChart='assay'">Assay</button>
+        <button class="chart-btn" [class.active]="activeCmaLumChart==='lod'"   (click)="activeCmaLumChart='lod'">LOD</button>
+        <button class="chart-btn" [class.active]="activeCmaLumChart==='psd'"   (click)="activeCmaLumChart='psd'">Particle Size (D10/D50/D90)</button>
+      </div>
+
+      <ng-container *ngIf="activeCmaLumChart==='assay'">
+        <div class="chart-header">
+          <span class="chart-title">Lumefantrine — Assay Across SR Numbers</span>
+          <span class="chart-range">Spec: 98.5–101%</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cma_lumefantrine.assay)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cma_lumefantrine.sr_numbers)">
+              <rect [attr.x]="xl.x-20" y="185" width="40" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="194" class="axis-label x-lbl" text-anchor="middle">{{xl.label | slice:0:8}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cma_lumefantrine.assay)" fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cma_lumefantrine.assay)" class="chart-line"/>
+            <ng-container *ngFor="let d of dots(trendsData.cma_lumefantrine.assay, trendsData.cma_lumefantrine.sr_numbers)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" class="dot-accent" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Assay (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">SR Number</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="activeCmaLumChart==='lod'">
+        <div class="chart-header">
+          <span class="chart-title">Lumefantrine — LOD Across SR Numbers</span>
+          <span class="chart-range">Spec: NMT 0.5%</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cma_lumefantrine.lod)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cma_lumefantrine.sr_numbers)">
+              <rect [attr.x]="xl.x-20" y="185" width="40" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="194" class="axis-label x-lbl" text-anchor="middle">{{xl.label | slice:0:8}}</text>
+            </ng-container>
+            <path [attr.d]="areaPath(trendsData.cma_lumefantrine.lod)" fill="url(#gAccent)"/>
+            <polyline [attr.points]="scalePoints(trendsData.cma_lumefantrine.lod)" class="chart-line"/>
+            <ng-container *ngFor="let d of dots(trendsData.cma_lumefantrine.lod, trendsData.cma_lumefantrine.sr_numbers)">
+              <circle [attr.cx]="d.x" [attr.cy]="d.y" r="4" class="dot-accent" filter="url(#dotGlow)"><title>{{d.label}}: {{d.v}}%</title></circle>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">LOD (%)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">SR Number</text>
+          </svg>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="activeCmaLumChart==='psd'">
+        <div class="chart-header">
+          <span class="chart-title">Lumefantrine — Particle Size Across SR Numbers</span>
+          <span class="chart-range">D10: NMT 10µm · D50: 12–27µm · D90: NMT 125µm</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-dot" style="background:#4fc3f7"></span><span class="legend-lbl">D10</span>
+          <span class="legend-dot" style="background:var(--accent)"></span><span class="legend-lbl">D50</span>
+          <span class="legend-dot" style="background:#ef5350"></span><span class="legend-lbl">D90</span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 820 220" class="chart-svg">
+            <ng-container *ngFor="let t of yTicks(trendsData.cma_lumefantrine.d90)">
+              <line [attr.x1]="70" [attr.x2]="790" [attr.y1]="t.y" [attr.y2]="t.y" class="grid-line"/>
+              <text [attr.x]="65" [attr.y]="t.y+4" class="axis-label y-lbl" text-anchor="end">{{t.label}}</text>
+            </ng-container>
+            <line x1="70" x2="790" y1="175" y2="175" class="axis-line"/>
+            <line x1="70" x2="70"  y1="15"  y2="175" class="axis-line"/>
+            <ng-container *ngFor="let xl of xLabels(trendsData.cma_lumefantrine.sr_numbers)">
+              <rect [attr.x]="xl.x-20" y="185" width="40" height="12" rx="2" class="x-lbl-bg"/>
+              <text [attr.x]="xl.x" y="194" class="axis-label x-lbl" text-anchor="middle">{{xl.label | slice:0:8}}</text>
+            </ng-container>
+            <ng-container *ngFor="let s of multiLine([{values: trendsData.cma_lumefantrine.d10, color:'#4fc3f7', label:'D10'},{values: trendsData.cma_lumefantrine.d50, color:'var(--accent)', label:'D50'},{values: trendsData.cma_lumefantrine.d90, color:'#ef5350', label:'D90'}])">
+              <path [attr.d]="s.area" [attr.fill]="gradUrl(s.color)"/>
+              <polyline [attr.points]="s.points" [style.stroke]="s.color" style="fill:none;stroke-width:2.5"/>
+            </ng-container>
+            <text x="20" y="95" class="axis-title" text-anchor="middle" transform="rotate(-90,20,95)">Size (µm)</text>
+            <text x="430" y="215" class="axis-title" text-anchor="middle">SR Number</text>
+          </svg>
+        </div>
+      </ng-container>
+    </div><!-- /CMA-Lum tab -->
+
+  </div><!-- /trends-content -->
+</div>

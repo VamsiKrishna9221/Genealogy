@@ -11,6 +11,7 @@ import { AppComponent } from './app.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
 import { TraceabilityTreeComponent } from './pages/traceability-tree/traceability-tree.component';
 import { BatchDetailComponent } from './pages/batch-detail/batch-detail.component';
+import { ProductTrendsComponent } from './pages/product-trends/product-trends.component';
 
 /* ── PrimeNG modules ── */
 import { ButtonModule }       from 'primeng/button';
@@ -43,6 +44,7 @@ import { MessageService }     from 'primeng/api';
     DashboardComponent,
     TraceabilityTreeComponent,
     BatchDetailComponent,
+    ProductTrendsComponent,
   ],
   imports: [
     BrowserModule,

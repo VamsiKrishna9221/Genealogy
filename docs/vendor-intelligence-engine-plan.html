@@ -1,0 +1,2083 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vendor Intelligence Engine Development Plan</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5c667a;
+      --line: #d9e0ec;
+      --soft: #f6f8fb;
+      --brand: #0037d3;
+      --brand-soft: #e8eeff;
+      --ok: #0b8043;
+      --warn: #a86200;
+      --bad: #b3261e;
+      --risk: #6a1b9a;
+      --code: #111827;
+      --card: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #eef2f7;
+      font: 14px/1.55 "Segoe UI", Arial, sans-serif;
+    }
+
+    header {
+      background: #071633;
+      color: white;
+      padding: 34px 40px 30px;
+      border-bottom: 5px solid var(--brand);
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    header p {
+      margin: 0;
+      max-width: 1180px;
+      color: #dbe6ff;
+      font-size: 15px;
+    }
+
+    .meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 999px;
+      padding: 5px 10px;
+      color: #e7edff;
+      background: rgba(255,255,255,.06);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 22px;
+      padding: 22px;
+      max-width: 1640px;
+      margin: 0 auto;
+    }
+
+    nav {
+      position: sticky;
+      top: 16px;
+      align-self: start;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      box-shadow: 0 8px 24px rgba(12, 22, 44, .08);
+    }
+
+    nav h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 8px;
+      color: var(--ink);
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    nav a:hover { background: var(--brand-soft); color: var(--brand); }
+
+    main {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(12, 22, 44, .06);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      color: #0b1c3d;
+      font-size: 22px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 16px;
+      color: #10254b;
+    }
+
+    h4 {
+      margin: 18px 0 8px;
+      color: #22304a;
+      font-size: 14px;
+    }
+
+    p { margin: 0 0 12px; }
+
+    ul, ol { margin: 8px 0 14px 22px; padding: 0; }
+
+    li { margin: 4px 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      background: white;
+      font-size: 13px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 9px 10px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #edf2fb;
+      color: #1a2b4f;
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--soft);
+    }
+
+    .card h3, .card h4 { margin-top: 0; }
+
+    .note {
+      border-left: 4px solid var(--brand);
+      background: var(--brand-soft);
+      padding: 12px 14px;
+      margin: 14px 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .warn {
+      border-left-color: var(--warn);
+      background: #fff6e8;
+    }
+
+    .risk {
+      border-left-color: var(--risk);
+      background: #f7ecff;
+    }
+
+    .good { color: var(--ok); font-weight: 700; }
+    .medium { color: var(--warn); font-weight: 700; }
+    .bad { color: var(--bad); font-weight: 700; }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 12px 14px;
+      background: #f4f7fc;
+      font-weight: 700;
+      color: #10254b;
+    }
+
+    details .body { padding: 14px; }
+
+    code, pre {
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    code {
+      background: #eef2f7;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    pre {
+      margin: 10px 0 18px;
+      padding: 14px;
+      overflow: auto;
+      color: #e8edf8;
+      background: var(--code);
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .small { font-size: 12px; color: var(--muted); }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eef2f7;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      margin: 1px 3px 1px 0;
+    }
+
+    .tag.ok { background: #e9f6ee; color: var(--ok); }
+    .tag.warn { background: #fff1d8; color: var(--warn); }
+    .tag.bad { background: #fdecea; color: var(--bad); }
+    .tag.risk { background: #f4e8ff; color: var(--risk); }
+
+    .toc-label {
+      display: inline-block;
+      width: 22px;
+      color: var(--brand);
+      font-weight: 800;
+    }
+
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+      nav { position: static; max-height: none; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: white; }
+      header { color: #111; background: white; border-bottom: 2px solid #111; }
+      header p, .pill { color: #333; border-color: #999; background: white; }
+      .layout { display: block; padding: 0; }
+      nav { display: none; }
+      section { box-shadow: none; break-inside: avoid; border-color: #999; margin: 12px 0; }
+      pre { white-space: pre-wrap; color: #111; background: #f4f4f4; border: 1px solid #bbb; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Vendor Intelligence Engine: Executable Development Plan</h1>
+    <p>
+      Backend-only module plan for scoring vendor performance, tracing material impact, generating recommendations,
+      integrating Caliber Pharma Digest risk news, and maintaining enterprise risk records inside the Genealogy system.
+    </p>
+    <div class="meta">
+      <span class="pill">Scope: Vendor Intelligence Engine only</span>
+      <span class="pill">Target users: PM, architects, backend, data, QA, dashboard teams</span>
+      <span class="pill">Prepared: 2026-05-06</span>
+      <span class="pill">Current data basis: Genealogy parquet data + QAMS + Caliber Pharma Digest</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav>
+      <h2>Sections</h2>
+      <a href="#A"><span class="toc-label">A</span>Product Objective</a>
+      <a href="#B"><span class="toc-label">B</span>Functional Scope</a>
+      <a href="#C"><span class="toc-label">C</span>Data Sources</a>
+      <a href="#D"><span class="toc-label">D</span>Data Model</a>
+      <a href="#E"><span class="toc-label">E</span>Backend Services</a>
+      <a href="#F"><span class="toc-label">F</span>Vendor Scoring Formula</a>
+      <a href="#G"><span class="toc-label">G</span>Recommendation Logic</a>
+      <a href="#H"><span class="toc-label">H</span>NLP Pipeline Design</a>
+      <a href="#I"><span class="toc-label">I</span>APIs</a>
+      <a href="#J"><span class="toc-label">J</span>Database Tables</a>
+      <a href="#K"><span class="toc-label">K</span>Background Jobs</a>
+      <a href="#L"><span class="toc-label">L</span>Dashboard and Graph Requirements</a>
+      <a href="#M"><span class="toc-label">M</span>Security, Compliance, and Audit</a>
+      <a href="#N"><span class="toc-label">N</span>Implementation Roadmap</a>
+      <a href="#O"><span class="toc-label">O</span>Acceptance Criteria</a>
+      <a href="#P"><span class="toc-label">P</span>Risks and Open Questions</a>
+    </nav>
+
+    <main>
+      <section id="A">
+        <h2>A. Product Objective</h2>
+        <p>
+          The Vendor Intelligence Engine is a backend analytics module that converts Genealogy data into vendor-level
+          quality, supply, impact, external-risk, and enterprise-risk intelligence. It answers one operational question:
+          <strong>which vendors can be trusted, which vendors need monitoring or audit, and which internal products or
+          batches are exposed if a vendor or material fails?</strong>
+        </p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>What It Produces</h3>
+            <ul>
+              <li>0-100 vendor score with traceable factor contribution.</li>
+              <li>Vendor recommendation with clear explanation.</li>
+              <li>Vendor -> material -> product -> SFG -> FG impact graphs.</li>
+              <li>Repeated failure and failed test analytics.</li>
+              <li>Year-wise performance trend and risk trend.</li>
+              <li>External risk signals from Caliber Pharma Digest.</li>
+              <li>Enterprise risk register and mitigation workflow.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Why It Is Needed</h3>
+            <ul>
+              <li>Vendor issues can silently affect many SFG/FG batches.</li>
+              <li>Raw material and packing material risk is spread across multiple products.</li>
+              <li>QC failures need to be grouped by vendor, material, product, test, and year.</li>
+              <li>External events such as recalls, warning letters, contamination, or supply disruption must be connected to internal usage.</li>
+              <li>Recommendations must be explainable for Quality, Procurement, Regulatory, and Enterprise Risk teams.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Primary Backend Outputs</h3>
+            <ul>
+              <li><code>vendor_score_snapshot</code></li>
+              <li><code>vendor_material_performance</code></li>
+              <li><code>vendor_failure_impact</code></li>
+              <li><code>vendor_yearly_performance</code></li>
+              <li><code>external_risk_signal</code></li>
+              <li><code>enterprise_risk_register</code></li>
+            </ul>
+          </div>
+        </div>
+        <div class="note">
+          Existing Genealogy tree behavior remains a consumer of graph data. This module owns vendor intelligence,
+          scoring, failure impact, external news risk, and enterprise risk records.
+        </div>
+      </section>
+
+      <section id="B">
+        <h2>B. Functional Scope</h2>
+        <h3>Included Features</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Included Backend Capability</th>
+              <th>Primary Consumers</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vendor scoring</td>
+              <td>Calculate vendor score from quality, failures, impact, criticality, trend, supply consistency, external risk, enterprise risk, and audit status.</td>
+              <td>Vendor dashboard, procurement review, quality review</td>
+            </tr>
+            <tr>
+              <td>Vendor material performance</td>
+              <td>Aggregate material supply, lot count, failed lot count, failed tests, pass rate, and impacted products per vendor/material/year.</td>
+              <td>Vendor material table, charts, export</td>
+            </tr>
+            <tr>
+              <td>Product/material graph</td>
+              <td>Return graph nodes and edges for Vendor -> Material -> Internal Product -> SFG Batch -> FG Batch.</td>
+              <td>Dashboard graph component, impact analysis</td>
+            </tr>
+            <tr>
+              <td>Failure and impact analysis</td>
+              <td>Identify repeated failures, failed tests, impacted SFG/FG batches, and dominant failure pattern type.</td>
+              <td>Quality investigation, CAPA triage</td>
+            </tr>
+            <tr>
+              <td>Same material comparison</td>
+              <td>Compare same material across two internal products by vendor usage, lots, tests, failures, impact, and risk difference.</td>
+              <td>Product stewardship, formulation review</td>
+            </tr>
+            <tr>
+              <td>Yearly performance</td>
+              <td>Vendor/material/product/year aggregations and score trend classification as improving, stable, or declining.</td>
+              <td>Annual vendor qualification and audit planning</td>
+            </tr>
+            <tr>
+              <td>Vendor recommendation</td>
+              <td>Classify vendors into Recommended, Conditionally recommended, Monitor, Audit required, High risk, or Blocked with explanation.</td>
+              <td>Procurement, QA, supplier governance</td>
+            </tr>
+            <tr>
+              <td>Caliber Pharma Digest NLP</td>
+              <td>Ingest articles, extract entities/events, match to internal vendor/material masters, generate external risk signals and alerts.</td>
+              <td>Risk monitoring, compliance, enterprise risk</td>
+            </tr>
+            <tr>
+              <td>Enterprise risk management</td>
+              <td>Vendor/material risk register, severity/probability/impact scoring, owner, status, mitigation, escalation, audit recommendation.</td>
+              <td>ERM, QA leadership, audit team</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Out of Scope</h3>
+        <ul>
+          <li>Changing the core genealogy ingestion format for existing pages, except adding read-only derived vendor intelligence tables.</li>
+          <li>UI implementation of charts, graph drawing, or dashboard styling. This plan provides backend data contracts for those screens.</li>
+          <li>Automatic vendor blocking without human approval. The system can recommend <code>Blocked</code>, but workflow approval is required.</li>
+          <li>Replacing QA investigation, CAPA, or audit systems. The module references QAMS/CAPA-style data and stores risk links.</li>
+          <li>Real-time web crawling unless Caliber Pharma Digest exposes event streams. Default is scheduled ingestion.</li>
+          <li>Legal interpretation of news articles. NLP only generates explainable risk signals for review.</li>
+        </ul>
+      </section>
+
+      <section id="C">
+        <h2>C. Data Sources</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Current/Future Table or File</th>
+              <th>Required Fields</th>
+              <th>Purpose</th>
+              <th>Data Quality Checks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vendor master</td>
+              <td>Current: <code>Batch_Detail.parquet.VENDOR_NAME</code>; future: <code>vendor_master</code></td>
+              <td>vendor_id, vendor_name, normalized_name, country, site, active_flag, audit_status, qualification_status</td>
+              <td>Vendor identity, scoring group, recommendations, ERM owner mapping</td>
+              <td>Blank vendor names, spelling variants, null/"NULL" values, duplicate normalized names</td>
+            </tr>
+            <tr>
+              <td>Material master</td>
+              <td><code>PRODUCT.parquet</code></td>
+              <td>product_code, product_name, product_type, product_group_desc, material_criticality, active_flag</td>
+              <td>RM/PM classification, criticality, material graph nodes</td>
+              <td>Product type mapping to RM/PM/SFG/FG, missing names, duplicate codes</td>
+            </tr>
+            <tr>
+              <td>Product master</td>
+              <td><code>PRODUCT.parquet</code></td>
+              <td>product_code, product_name, product_type, internal_product_group, market, dosage_form</td>
+              <td>Internal product dependency and same-material comparison</td>
+              <td>Material/product type consistency with plant mapping</td>
+            </tr>
+            <tr>
+              <td>Material lot/batch data</td>
+              <td><code>Batch_Detail.parquet</code></td>
+              <td>BATCH_NO, PRODUCT_CODE, ORDER_NO, MANUFACTURING_DATE, LOT_QUANTITY, VENDOR_NAME, LOT_STATUS</td>
+              <td>Vendor supplied lots, supply consistency, yearly supply trend</td>
+              <td>Date validity, product code match, vendor not null, duplicate batch/product rows</td>
+            </tr>
+            <tr>
+              <td>SFG batch data</td>
+              <td><code>Batch_Detail.parquet</code> + <code>Parent_Child.parquet</code></td>
+              <td>SFG product_code, SFG batch_no, order_no, material links, batch date</td>
+              <td>Impacted SFG batches and graph path</td>
+              <td>Shared batch number disambiguation using <code>product_code||batch_no</code></td>
+            </tr>
+            <tr>
+              <td>FG batch data</td>
+              <td><code>Batch_Detail.parquet</code> + <code>Parent_Child.parquet</code></td>
+              <td>FG product_code, FG batch_no, order_no, PM/SFG links, release status</td>
+              <td>Impacted FG batches and product dependency</td>
+              <td>FG/SFG same-batch collisions, missing upstream rows</td>
+            </tr>
+            <tr>
+              <td>Genealogy relationships</td>
+              <td><code>Parent_Child.parquet</code></td>
+              <td>PRODUCT_CODE, PRODUCT_TYPE, OUTPUT_BATCH_NO, OD_CHILDCODE, OD_BATCH_NO, OD_CHILDTYPE, CHILD_PRODUCTNAME, CHILD_PRODUCT_GROUP_DESC</td>
+              <td>Material to internal product, SFG/FG impact graph</td>
+              <td>Invalid product type, missing batch, same material reused across products</td>
+            </tr>
+            <tr>
+              <td>Test results</td>
+              <td><code>test_result.parquet</code></td>
+              <td>BATCH_NO, test name/code if present, PF columns, OOS flags, SD/RSD columns, result values, dates</td>
+              <td>Pass/fail rates, failed tests, OOS/OOT indicators, score factor</td>
+              <td>Batch key normalization, unknown result statuses, failed PF mapping</td>
+            </tr>
+            <tr>
+              <td>Failed test/OOS/OOT/deviation data</td>
+              <td><code>test_result.parquet</code> + <code>QAMS.parquet</code></td>
+              <td>OOS_FLAG, OOT_FLAG if available, ISSUE_CATEGORY, BATCH_NO, CAPA_NO, deviation references</td>
+              <td>Severity, enterprise risk links, CAPA/audit flags</td>
+              <td>Issue category mapping, plant filter, batch/product join coverage</td>
+            </tr>
+            <tr>
+              <td>Vendor supply data</td>
+              <td>Derived from <code>Batch_Detail.parquet</code> and material master</td>
+              <td>vendor_id, material_code, lot_count, first_supply_date, last_supply_date, total_quantity</td>
+              <td>Supply consistency and dependency calculations</td>
+              <td>Vendor alias merge, material classification</td>
+            </tr>
+            <tr>
+              <td>Caliber Pharma Digest news data</td>
+              <td>Website/API/RSS configured by <code>CALIBER_DIGEST_BASE_URL</code></td>
+              <td>article_id, title, url, published_at, body, source, tags, author, article_hash</td>
+              <td>External vendor/material/company risk signals</td>
+              <td>Dedupe by URL/hash, language, stale articles, robots/API constraints, review status</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="D">
+        <h2>D. Data Model</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Entity</th>
+              <th>Important Fields</th>
+              <th>Derived/Business Fields</th>
+              <th>Relationships</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vendor</td>
+              <td>vendor_id, vendor_name, normalized_vendor_name, plant_sk, country, site, active_flag</td>
+              <td>qualification_status, audit_status, enterprise_risk_status, latest_score, recommendation</td>
+              <td>supplies Material Lot; owns Vendor Score; linked to External Risk Signal</td>
+            </tr>
+            <tr>
+              <td>Raw Material</td>
+              <td>material_code, material_name, material_type=RM, material_group, plant_sk</td>
+              <td>criticality, high_risk_flag, repeated_failure_flag</td>
+              <td>supplied by Vendor; used in SFG Batch or product relationship</td>
+            </tr>
+            <tr>
+              <td>Packing Material</td>
+              <td>material_code, material_name, material_type=PM, material_group, plant_sk</td>
+              <td>criticality, artwork_regulatory_flag, repeated_failure_flag</td>
+              <td>supplied by Vendor; used in FG Batch</td>
+            </tr>
+            <tr>
+              <td>Internal Product</td>
+              <td>product_code, product_name, product_type, product_group, market, dosage_form</td>
+              <td>vendor_dependency_score, critical_material_count, alternative_vendor_count</td>
+              <td>uses Materials; produces SFG/FG Batches</td>
+            </tr>
+            <tr>
+              <td>Material Lot</td>
+              <td>lot_id, material_code, batch_no, vendor_id, manufacturing_date, lot_quantity, status</td>
+              <td>test_pass_rate, failed_test_count, oos_count, impacted_sfg_count, impacted_fg_count</td>
+              <td>belongs to Vendor and Material; consumed by SFG/FG Batch</td>
+            </tr>
+            <tr>
+              <td>SFG Batch</td>
+              <td>sfg_batch_id, product_code, batch_no, order_no, batch_date, status</td>
+              <td>impacted_by_vendor_count, failed_material_count, downstream_fg_count</td>
+              <td>uses RM; feeds FG Batch</td>
+            </tr>
+            <tr>
+              <td>FG Batch</td>
+              <td>fg_batch_id, product_code, batch_no, order_no, batch_date, release_status</td>
+              <td>impacted_material_count, impacted_vendor_count, market_impact_flag</td>
+              <td>uses PM and SFG; linked to risks and failures</td>
+            </tr>
+            <tr>
+              <td>Test</td>
+              <td>test_id, test_name, test_category, method_code, material_code, product_code</td>
+              <td>criticality, severity_if_failed, regulatory_relevance</td>
+              <td>has many Test Results</td>
+            </tr>
+            <tr>
+              <td>Test Result</td>
+              <td>test_result_id, batch_no, product_code, test_id, result_value, result_status, tested_at</td>
+              <td>pass_fail, oos_flag, oot_flag, severity_score, normalized_result</td>
+              <td>belongs to Material Lot/SFG/FG Batch</td>
+            </tr>
+            <tr>
+              <td>Failure Event</td>
+              <td>failure_event_id, vendor_id, material_code, batch_no, product_code, failed_test_name, event_date</td>
+              <td>failure_type, repeated_failure_flag, impact_scope, pattern_type, severity</td>
+              <td>feeds score, recommendations, impact graph</td>
+            </tr>
+            <tr>
+              <td>Vendor Score</td>
+              <td>score_id, vendor_id, score_date, score_value, score_band, plant_sk</td>
+              <td>factor_scores_json, explanation, score_version, recalculation_job_id</td>
+              <td>computed from vendor performance, risk signals, enterprise risks</td>
+            </tr>
+            <tr>
+              <td>Vendor Recommendation</td>
+              <td>recommendation_id, vendor_id, recommendation, generated_at, valid_until</td>
+              <td>reason_codes, explanation_text, approval_status, reviewer_id</td>
+              <td>uses Vendor Score and business rules</td>
+            </tr>
+            <tr>
+              <td>Pharma Digest Article</td>
+              <td>article_id, title, url, published_at, body_text, article_hash, source</td>
+              <td>risk_event_type, ingestion_status, language, duplicate_of</td>
+              <td>has NLP Extracted Entities and External Risk Signals</td>
+            </tr>
+            <tr>
+              <td>NLP Extracted Entity</td>
+              <td>entity_id, article_id, entity_text, entity_type, start_offset, end_offset</td>
+              <td>normalized_text, confidence, matched_master_type, matched_master_id, review_status</td>
+              <td>links articles to vendors/materials/products</td>
+            </tr>
+            <tr>
+              <td>External Risk Signal</td>
+              <td>signal_id, article_id, vendor_id, material_code, event_type, signal_date</td>
+              <td>severity, confidence, risk_keywords, internal_problem_flag, explainability_json</td>
+              <td>feeds score, alerts, enterprise risks</td>
+            </tr>
+            <tr>
+              <td>Enterprise Risk Record</td>
+              <td>risk_id, risk_type, vendor_id, material_code, severity, probability, impact, status</td>
+              <td>risk_score, owner_id, escalation_level, audit_recommendation, next_review_date</td>
+              <td>has Mitigation Actions and historical status changes</td>
+            </tr>
+            <tr>
+              <td>Mitigation Action</td>
+              <td>action_id, risk_id, action_text, owner_id, due_date, status</td>
+              <td>effectiveness_check, closure_evidence_url, overdue_flag</td>
+              <td>belongs to Enterprise Risk Record</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="E">
+        <h2>E. Backend Services</h2>
+        <p>
+          Recommended package layout: <code>backend/app/vendor_intelligence/</code> with submodules
+          <code>aggregation.py</code>, <code>performance.py</code>, <code>impact.py</code>, <code>scoring.py</code>,
+          <code>recommendation.py</code>, <code>digest_ingestion.py</code>, <code>nlp.py</code>, <code>risk.py</code>,
+          <code>jobs.py</code>, and router <code>backend/app/routers/vendor_intelligence.py</code>.
+        </p>
+
+        <details open>
+          <summary>1. Vendor Data Aggregation Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Create canonical vendor/material/product/batch aggregates from Genealogy source tables.</td></tr>
+              <tr><th>Inputs</th><td><code>Batch_Detail.parquet</code>, <code>PRODUCT.parquet</code>, plant material map, vendor alias rules.</td></tr>
+              <tr><th>Outputs</th><td>vendor master view, material lot view, vendor supply fact table, dependency seed data.</td></tr>
+              <tr><th>Main logic</th><td>Normalize vendor names, map product types to RM/PM/SFG/FG, derive <code>vendor_id</code>, dedupe lots, compute first/last supply dates and lot counts.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/vendors</code>, <code>GET /api/vendor-intelligence/vendors/{vendor_id}/materials</code></td></tr>
+              <tr><th>Tables used</th><td>batch_detail, product_list, vendor_alias, derived vendor_material_performance.</td></tr>
+              <tr><th>Background jobs</th><td><code>daily_vendor_supply_aggregation</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>2. Vendor Material Performance Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Measure vendor performance per material and per year.</td></tr>
+              <tr><th>Inputs</th><td>material lots, test summaries, QAMS issues, genealogy links.</td></tr>
+              <tr><th>Outputs</th><td><code>vendor_material_performance</code>, material-wise trend records.</td></tr>
+              <tr><th>Main logic</th><td>Group by vendor/material/year; calculate lots supplied, quantity, failed lot count, failed test count, pass rate, impacted SFG/FG count, product dependency count.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/material-performance</code></td></tr>
+              <tr><th>Tables used</th><td>batch_detail, product_list, test_result, qams, parent_child, vendor_material_performance.</td></tr>
+              <tr><th>Background jobs</th><td><code>daily_material_performance_aggregation</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>3. Failure Impact Analysis Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Trace failed material lots to impacted SFG and FG batches.</td></tr>
+              <tr><th>Inputs</th><td>failed material lots, parent_child relationships, batch_detail, product master.</td></tr>
+              <tr><th>Outputs</th><td><code>vendor_failure_impact</code>, impact graph nodes/edges, pattern classification.</td></tr>
+              <tr><th>Main logic</th><td>For each failed RM/PM lot, build forward genealogy paths. RM usually impacts SFG then FG; PM usually impacts FG directly. Use compound IDs <code>product_code||batch_no</code> when batch numbers are shared.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/impact</code>, <code>GET /api/vendor-intelligence/vendors/{vendor_id}/graph</code></td></tr>
+              <tr><th>Tables used</th><td>parent_child, batch_detail, product_list, vendor_failure_impact.</td></tr>
+              <tr><th>Background jobs</th><td><code>daily_failure_impact_refresh</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>4. Same Material Product Comparison Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Compare one material across two internal products to identify product-wise risk difference.</td></tr>
+              <tr><th>Inputs</th><td>material_code, product_a, product_b, optional year range.</td></tr>
+              <tr><th>Outputs</th><td><code>material_product_comparison</code> rows and API comparison payload.</td></tr>
+              <tr><th>Main logic</th><td>For each product, calculate vendors used, lots supplied, test pass rate, failed test count, failure rate, impacted SFG/FG batches, and score delta.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/materials/{material_code}/compare</code></td></tr>
+              <tr><th>Tables used</th><td>vendor_material_performance, vendor_failure_impact, test_result, parent_child.</td></tr>
+              <tr><th>Background jobs</th><td>On-demand cache plus nightly refresh for high-volume materials.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>5. Vendor Yearly Performance Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Store annual vendor performance and trend status.</td></tr>
+              <tr><th>Inputs</th><td>Vendor material performance, failure summary, score snapshots.</td></tr>
+              <tr><th>Outputs</th><td><code>vendor_yearly_performance</code>.</td></tr>
+              <tr><th>Main logic</th><td>Aggregate materials/lots/failures/tests/impact by year; compute YoY deltas and trend classification.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/yearly-performance</code></td></tr>
+              <tr><th>Tables used</th><td>vendor_material_performance, vendor_test_failure_summary, vendor_failure_impact, vendor_score_snapshot.</td></tr>
+              <tr><th>Background jobs</th><td><code>monthly_vendor_yearly_rollup</code>, <code>year_end_vendor_rollup</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>6. Failed Test Analysis Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Identify failed tests and repeated failure patterns by vendor/material/product/year.</td></tr>
+              <tr><th>Inputs</th><td><code>test_result.parquet</code>, failed PF columns, OOS/OOT flags, QAMS issue categories.</td></tr>
+              <tr><th>Outputs</th><td><code>vendor_test_failure_summary</code>, failure event records.</td></tr>
+              <tr><th>Main logic</th><td>Normalize batch keys; mark failed if any PF column fails or OOS flag is true; group failures by test name/category where available; classify severity and repetition.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/failed-tests</code></td></tr>
+              <tr><th>Tables used</th><td>test_result, batch_detail, product_list, qams, vendor_test_failure_summary.</td></tr>
+              <tr><th>Background jobs</th><td><code>daily_failed_test_summary_update</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>7. Vendor Scoring Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Calculate 0-100 vendor score and explain factor contributions.</td></tr>
+              <tr><th>Inputs</th><td>Vendor performance, failed tests, impact, external risk, enterprise risks, audit status.</td></tr>
+              <tr><th>Outputs</th><td><code>vendor_score_snapshot</code> with factor scores and explanation JSON.</td></tr>
+              <tr><th>Main logic</th><td>Compute factor subscores, apply configured weights, store score version and full calculation trace.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/score</code>, <code>GET /api/vendor-intelligence/vendors/{vendor_id}/score/explanation</code></td></tr>
+              <tr><th>Tables used</th><td>vendor_material_performance, vendor_test_failure_summary, vendor_failure_impact, external_risk_signal, enterprise_risk_register, vendor_score_snapshot.</td></tr>
+              <tr><th>Background jobs</th><td><code>daily_vendor_score_recalculation</code>, on-demand recalculation after risk approval.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>8. Vendor Recommendation Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Turn score and gating rules into business recommendation.</td></tr>
+              <tr><th>Inputs</th><td>Latest vendor score, severe failures, open risks, external risk signals, audit status.</td></tr>
+              <tr><th>Outputs</th><td><code>vendor_recommendation</code>.</td></tr>
+              <tr><th>Main logic</th><td>Apply recommendation bands and override rules; generate explanation text and reason codes.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/vendors/{vendor_id}/recommendation</code></td></tr>
+              <tr><th>Tables used</th><td>vendor_score_snapshot, enterprise_risk_register, external_risk_signal, vendor_recommendation.</td></tr>
+              <tr><th>Background jobs</th><td><code>daily_vendor_recommendation_refresh</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>9. Pharma Digest News Ingestion Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Pull, dedupe, store, and version Caliber Pharma Digest articles.</td></tr>
+              <tr><th>Inputs</th><td>Digest API/RSS/sitemap pages, configured credentials if required.</td></tr>
+              <tr><th>Outputs</th><td><code>pharma_digest_article</code>.</td></tr>
+              <tr><th>Main logic</th><td>Fetch articles, extract title/body/date/tags, hash canonical body, dedupe, retain source URL and ingestion status.</td></tr>
+              <tr><th>APIs</th><td><code>POST /api/vendor-intelligence/digest/ingest/run</code>, <code>GET /api/vendor-intelligence/digest/articles</code></td></tr>
+              <tr><th>Tables used</th><td>pharma_digest_article.</td></tr>
+              <tr><th>Background jobs</th><td><code>hourly_digest_article_ingestion</code> or daily if the site updates slowly.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>10. NLP Entity Extraction Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Extract vendors, companies, materials, event types, and risk keywords from article text.</td></tr>
+              <tr><th>Inputs</th><td>Article title/body, vendor/material dictionaries, risk taxonomy.</td></tr>
+              <tr><th>Outputs</th><td><code>nlp_entity_extraction</code> and article-level event classification.</td></tr>
+              <tr><th>Main logic</th><td>Clean text, run dictionary + NER model, extract spans, classify event type, assign confidence, send uncertain cases to human review.</td></tr>
+              <tr><th>APIs</th><td><code>POST /api/vendor-intelligence/digest/articles/{article_id}/extract</code></td></tr>
+              <tr><th>Tables used</th><td>pharma_digest_article, nlp_entity_extraction.</td></tr>
+              <tr><th>Background jobs</th><td><code>digest_nlp_entity_extraction</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>11. Vendor/Material Entity Matching Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Match NLP entities to internal Genealogy vendor/material/product master data.</td></tr>
+              <tr><th>Inputs</th><td>NLP entities, normalized vendor aliases, product/material master, fuzzy matching thresholds.</td></tr>
+              <tr><th>Outputs</th><td>matched entity rows with matched_master_type, matched_master_id, confidence, review_status.</td></tr>
+              <tr><th>Main logic</th><td>Exact normalized match first, alias match second, fuzzy token ratio third; require stronger threshold for short names; route ambiguous matches to review.</td></tr>
+              <tr><th>APIs</th><td><code>POST /api/vendor-intelligence/digest/entities/{entity_id}/match</code>, <code>PATCH /api/vendor-intelligence/digest/entities/{entity_id}/review</code></td></tr>
+              <tr><th>Tables used</th><td>nlp_entity_extraction, vendor_alias, product_list, batch_detail.</td></tr>
+              <tr><th>Background jobs</th><td><code>digest_entity_matching</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>12. External Risk Signal Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Create explainable external risk signals and link them to vendor score and enterprise risk.</td></tr>
+              <tr><th>Inputs</th><td>Matched entities, risk event classification, internal vendor/material problem flags.</td></tr>
+              <tr><th>Outputs</th><td><code>external_risk_signal</code>, alerts, score factor update.</td></tr>
+              <tr><th>Main logic</th><td>Generate signal only if entity is matched or approved by reviewer; severity depends on event type, keyword strength, article recency, and internal problem overlap.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/risk-signals</code>, <code>GET /api/vendor-intelligence/vendors/{vendor_id}/risk-signals</code></td></tr>
+              <tr><th>Tables used</th><td>pharma_digest_article, nlp_entity_extraction, external_risk_signal, vendor_score_snapshot.</td></tr>
+              <tr><th>Background jobs</th><td><code>external_risk_signal_generation</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>13. Enterprise Risk Management Service</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Maintain risk register, risk scoring, mitigation actions, escalation, audit recommendations, and history.</td></tr>
+              <tr><th>Inputs</th><td>Manual risk records, vendor scores, external risk signals, repeated failures, CAPA/QAMS references.</td></tr>
+              <tr><th>Outputs</th><td><code>enterprise_risk_register</code>, <code>risk_mitigation_action</code>, escalation events.</td></tr>
+              <tr><th>Main logic</th><td>Risk score = severity * probability * impact; escalate if overdue/open critical; suggest audit if severe or repeated high-risk signals exist.</td></tr>
+              <tr><th>APIs</th><td><code>GET/POST/PATCH /api/vendor-intelligence/enterprise-risks</code>, <code>POST/PATCH /api/vendor-intelligence/enterprise-risks/{risk_id}/mitigations</code></td></tr>
+              <tr><th>Tables used</th><td>enterprise_risk_register, risk_mitigation_action, external_risk_signal, vendor_score_snapshot.</td></tr>
+              <tr><th>Background jobs</th><td><code>enterprise_risk_escalation</code>, <code>risk_owner_reminder</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+
+        <details>
+          <summary>14. Dashboard Query and Alert Notification Services</summary>
+          <div class="body">
+            <table>
+              <tr><th>Purpose</th><td>Serve optimized dashboard payloads and notify stakeholders of score/risk changes.</td></tr>
+              <tr><th>Inputs</th><td>All derived vendor intelligence tables and user subscriptions.</td></tr>
+              <tr><th>Outputs</th><td>Dashboard DTOs, graph DTOs, alert records/emails/SMS integration payloads.</td></tr>
+              <tr><th>Main logic</th><td>Read from snapshots/cache, filter by plant/vendor/material/product/year, generate alerts for threshold crossings and new approved external risk signals.</td></tr>
+              <tr><th>APIs</th><td><code>GET /api/vendor-intelligence/dashboard/summary</code>, <code>GET /api/vendor-intelligence/alerts</code></td></tr>
+              <tr><th>Tables used</th><td>All derived tables plus alert_notification_log.</td></tr>
+              <tr><th>Background jobs</th><td><code>dashboard_cache_refresh</code>, <code>alert_notification_dispatch</code>.</td></tr>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section id="F">
+        <h2>F. Vendor Scoring Formula</h2>
+        <p>
+          Score is calculated on a 0-100 scale. Each factor is converted to a 0-100 subscore where 100 is best. The
+          final score is the weighted average of the factor subscores. Store each subscore, raw metrics, weight, and
+          rule version in <code>vendor_score_snapshot.factor_scores_json</code>.
+        </p>
+
+        <h3>Formula</h3>
+        <pre><code>vendor_score =
+  (quality_pass_rate_score * 0.22) +
+  (repeated_material_failure_score * 0.14) +
+  (failed_test_severity_score * 0.12) +
+  (impacted_batch_score * 0.12) +
+  (material_criticality_score * 0.08) +
+  (year_over_year_trend_score * 0.08) +
+  (supply_consistency_score * 0.06) +
+  (external_news_risk_score * 0.08) +
+  (open_enterprise_risk_score * 0.06) +
+  (audit_status_score * 0.04)</code></pre>
+
+        <h3>Weightage Table</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Factor</th>
+              <th>Weight</th>
+              <th>Subscore Logic</th>
+              <th>Raw Metrics Needed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Quality pass rate</td>
+              <td>22%</td>
+              <td><code>pass_rate</code> across vendor-supplied lots. If no tests exist, score = 70 and flag as low evidence.</td>
+              <td>passed_tests, failed_tests, total_tests, tested_lot_count</td>
+            </tr>
+            <tr>
+              <td>Repeated material failure rate</td>
+              <td>14%</td>
+              <td><code>100 - min(100, repeated_failure_rate * 250)</code>. Repeated = same vendor + same material + same failed test >= 2 lots in rolling 12 months.</td>
+              <td>repeated_failure_count, supplied_lot_count</td>
+            </tr>
+            <tr>
+              <td>Failed test severity</td>
+              <td>12%</td>
+              <td><code>100 - min(100, critical*25 + major*12 + minor*5)</code> per rolling 12 months.</td>
+              <td>failed test severity count, OOS/OOT flag, QAMS severity</td>
+            </tr>
+            <tr>
+              <td>Impacted SFG/FG batches</td>
+              <td>12%</td>
+              <td><code>100 - min(100, impacted_fg_count*5 + impacted_sfg_count*3)</code>, capped per period.</td>
+              <td>impacted_sfg_count, impacted_fg_count, unique_product_count</td>
+            </tr>
+            <tr>
+              <td>Material criticality</td>
+              <td>8%</td>
+              <td>Start 100. Deduct 20 if vendor supplies critical RM/API, 15 for market-critical PM, 10 for single-source critical material, unless no quality issues exist.</td>
+              <td>material criticality, single source flag, product dependency</td>
+            </tr>
+            <tr>
+              <td>Year-over-year trend</td>
+              <td>8%</td>
+              <td>100 if improving, 80 stable, 60 mild decline, 35 severe decline. Based on score delta and failure rate delta.</td>
+              <td>current score, prior year score, current failure rate, prior failure rate</td>
+            </tr>
+            <tr>
+              <td>Supply consistency</td>
+              <td>6%</td>
+              <td>100 for reliable supply, deduct for long gaps, volatile lot quantities, repeated missing genealogy, or low on-time evidence.</td>
+              <td>lots per quarter, quantity variance, missing genealogy count</td>
+            </tr>
+            <tr>
+              <td>External news risk</td>
+              <td>8%</td>
+              <td>100 minus approved external signal penalties. Critical signal = -35, high = -20, medium = -10, low = -4; stale signals decay monthly.</td>
+              <td>external signals, severity, confidence, published date, review status</td>
+            </tr>
+            <tr>
+              <td>Open enterprise risks</td>
+              <td>6%</td>
+              <td>100 minus open risk penalties. Critical = -40, high = -25, medium = -10, overdue mitigation = additional -10.</td>
+              <td>risk severity, status, mitigation due date, escalation level</td>
+            </tr>
+            <tr>
+              <td>Audit status</td>
+              <td>4%</td>
+              <td>Qualified recent audit = 100, due soon = 80, overdue = 50, audit failed = 20, blocked = 0.</td>
+              <td>audit_status, last_audit_date, audit_due_date, qualification_status</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Score Calculation Example</h3>
+        <table>
+          <thead>
+            <tr><th>Factor</th><th>Example Subscore</th><th>Weight</th><th>Weighted Points</th><th>Reason</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Quality pass rate</td><td>91</td><td>0.22</td><td>20.02</td><td>420 passed / 461 total vendor tests</td></tr>
+            <tr><td>Repeated material failure</td><td>75</td><td>0.14</td><td>10.50</td><td>10% repeated failure rate</td></tr>
+            <tr><td>Failed test severity</td><td>64</td><td>0.12</td><td>7.68</td><td>1 critical, 1 major failed test pattern</td></tr>
+            <tr><td>Impacted batches</td><td>70</td><td>0.12</td><td>8.40</td><td>4 FG and 3 SFG impacted</td></tr>
+            <tr><td>Material criticality</td><td>80</td><td>0.08</td><td>6.40</td><td>Supplies one critical RM</td></tr>
+            <tr><td>Year-over-year trend</td><td>60</td><td>0.08</td><td>4.80</td><td>Failure rate increased vs previous year</td></tr>
+            <tr><td>Supply consistency</td><td>90</td><td>0.06</td><td>5.40</td><td>Stable quarterly supply</td></tr>
+            <tr><td>External news risk</td><td>80</td><td>0.08</td><td>6.40</td><td>One approved high-risk Digest signal</td></tr>
+            <tr><td>Open enterprise risks</td><td>75</td><td>0.06</td><td>4.50</td><td>One open medium risk</td></tr>
+            <tr><td>Audit status</td><td>80</td><td>0.04</td><td>3.20</td><td>Audit due in next quarter</td></tr>
+            <tr><th>Total</th><th></th><th></th><th>77.30</th><th>Recommendation band: Conditionally recommended</th></tr>
+          </tbody>
+        </table>
+
+        <h3>Score Interpretation Bands</h3>
+        <table>
+          <thead><tr><th>Score</th><th>Band</th><th>Default Meaning</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>85-100</td><td><span class="tag ok">Excellent</span></td><td>Low risk and stable performance.</td><td>Recommended; standard periodic review.</td></tr>
+            <tr><td>70-84</td><td><span class="tag ok">Acceptable</span></td><td>Usable with minor risk controls.</td><td>Conditionally recommended; monitor flagged factors.</td></tr>
+            <tr><td>60-69</td><td><span class="tag warn">Watch</span></td><td>Early performance decline or moderate risk exposure.</td><td>Monitor; monthly review.</td></tr>
+            <tr><td>50-59</td><td><span class="tag warn">Audit Needed</span></td><td>Material quality or external risk needs investigation.</td><td>Audit required; mitigation plan required.</td></tr>
+            <tr><td>35-49</td><td><span class="tag bad">High Risk</span></td><td>Repeated failures, impacted batches, or high external/ERM risk.</td><td>High risk; restrict new sourcing until QA review.</td></tr>
+            <tr><td>0-34</td><td><span class="tag bad">Blocked Candidate</span></td><td>Critical unresolved risk or severe repeated failures.</td><td>Recommend blocked; requires approval workflow.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="G">
+        <h2>G. Recommendation Logic</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Recommendation</th>
+              <th>Core Rule</th>
+              <th>Override/Gating Rules</th>
+              <th>Sample Explanation Text</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag ok">Recommended</span></td>
+              <td>Latest score >= 85, no open high/critical risk, no repeated critical failed test in last 12 months.</td>
+              <td>Cannot be Recommended if audit failed or blocked risk exists.</td>
+              <td>Vendor is recommended because quality pass rate is high, no repeated material failures were detected, and there are no open high-risk enterprise or Digest signals.</td>
+            </tr>
+            <tr>
+              <td><span class="tag ok">Conditionally recommended</span></td>
+              <td>Score 70-84 and risks are controlled.</td>
+              <td>Allowed if mitigation actions are open but not overdue.</td>
+              <td>Vendor is conditionally recommended. Score is acceptable, but monitoring is required because failure trend increased for material 105923 and one mitigation action is still open.</td>
+            </tr>
+            <tr>
+              <td><span class="tag warn">Monitor</span></td>
+              <td>Score 60-69 or mild negative YoY trend.</td>
+              <td>Escalate to Audit required if repeated failures impact released FG batches.</td>
+              <td>Vendor should be monitored because the yearly score declined by 8 points and failed test count increased for two supplied lots.</td>
+            </tr>
+            <tr>
+              <td><span class="tag warn">Audit required</span></td>
+              <td>Score 50-59, overdue audit, severe external signal, or repeated major failures.</td>
+              <td>Escalate to High risk if critical risk is open for more than configured SLA.</td>
+              <td>Audit is required because repeated failed tests were detected for the same material and three FG batches were impacted in the current year.</td>
+            </tr>
+            <tr>
+              <td><span class="tag bad">High risk</span></td>
+              <td>Score 35-49 or critical failure pattern with internal impact.</td>
+              <td>Escalate to Blocked if QA rejects mitigation or active critical external risk remains unresolved.</td>
+              <td>Vendor is high risk because repeated material failures, failed critical tests, and an approved external quality risk signal overlap with internally used material.</td>
+            </tr>
+            <tr>
+              <td><span class="tag bad">Blocked</span></td>
+              <td>Score < 35, active blocked enterprise risk, audit failed with no approved mitigation, or regulatory/quality critical event linked to internal failures.</td>
+              <td>Requires human approval; system recommendation cannot automatically block purchasing.</td>
+              <td>Vendor is recommended for blocking because a critical enterprise risk is open, mitigation is overdue, and repeated failures affected released FG batches.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="note warn">
+          Recommendations must be deterministic and explainable. Store reason codes such as
+          <code>REPEATED_FAILURE</code>, <code>IMPACTED_FG</code>, <code>EXTERNAL_WARNING_LETTER</code>,
+          <code>AUDIT_OVERDUE</code>, and <code>OPEN_CRITICAL_RISK</code>.
+        </div>
+      </section>
+
+      <section id="H">
+        <h2>H. NLP Pipeline Design</h2>
+        <ol>
+          <li>
+            <strong>News ingestion:</strong> Pull articles from Caliber Pharma Digest via API/RSS/sitemap. Store raw HTML,
+            cleaned text, URL, publication date, source tags, author, and content hash.
+          </li>
+          <li>
+            <strong>Text cleaning:</strong> Remove navigation/footer text, normalize whitespace, preserve article title,
+            headings, date, and paragraphs. Convert chemical/material punctuation variants to a normalized form.
+          </li>
+          <li>
+            <strong>Named entity recognition:</strong> Use a hybrid approach:
+            dictionary match against internal vendor/material/product names, plus NER model for organizations, products,
+            chemicals, regulatory authorities, geographies, and dates.
+          </li>
+          <li>
+            <strong>Vendor extraction:</strong> Extract organization spans and match against vendor aliases and vendor names
+            from <code>Batch_Detail.VENDOR_NAME</code> or future <code>vendor_master</code>.
+          </li>
+          <li>
+            <strong>Raw material extraction:</strong> Extract material names, chemical names, excipients, packaging terms,
+            API names, and product code references. Match to <code>PRODUCT.parquet</code> names and synonyms.
+          </li>
+          <li>
+            <strong>Risk keyword extraction:</strong> Maintain a taxonomy:
+            <span class="tag bad">recall</span>
+            <span class="tag bad">warning letter</span>
+            <span class="tag bad">contamination</span>
+            <span class="tag bad">data integrity</span>
+            <span class="tag warn">supply disruption</span>
+            <span class="tag warn">import alert</span>
+            <span class="tag warn">shortage</span>
+            <span class="tag risk">regulatory risk</span>.
+          </li>
+          <li>
+            <strong>Event classification:</strong> Classify article into one or more event types:
+            <code>RECALL</code>, <code>WARNING_LETTER</code>, <code>OOS_QUALITY_ISSUE</code>,
+            <code>CONTAMINATION</code>, <code>SUPPLY_DISRUPTION</code>, <code>REGULATORY_ACTION</code>,
+            <code>DATA_INTEGRITY</code>, <code>FINANCIAL_OR_OPERATIONAL_RISK</code>.
+          </li>
+          <li>
+            <strong>Synonym handling:</strong> Maintain <code>entity_alias</code> records for vendor legal names,
+            short names, old names, common misspellings, raw material synonyms, chemical synonyms, and PM abbreviations.
+          </li>
+          <li>
+            <strong>Fuzzy matching:</strong> Apply exact normalized match first, alias match second, token sort ratio third.
+            Recommended thresholds: vendor exact/alias = 1.0, vendor fuzzy >= 0.92, material fuzzy >= 0.88, short entity
+            fuzzy >= 0.97. Ambiguous top-two matches within 0.03 go to human review.
+          </li>
+          <li>
+            <strong>Confidence scoring:</strong> Entity confidence = extraction confidence * match confidence * context score.
+            Context score increases when risk keywords occur within 120 characters of the entity mention.
+          </li>
+          <li>
+            <strong>Matching with Genealogy master data:</strong> After match, check whether vendor/material exists internally,
+            whether it has supplied lots, and whether it has failed tests, repeated failures, impacted SFG/FG batches,
+            low score, or open enterprise risks.
+          </li>
+          <li>
+            <strong>False-positive handling:</strong> Suppress signals for unrelated companies with similar names unless
+            contextual material/location/product evidence also matches. Require human review for low-confidence or high-severity signals.
+          </li>
+          <li>
+            <strong>Human review workflow:</strong> NLP can propose <code>review_required</code>, <code>approved</code>,
+            or <code>rejected</code>. Only approved high/critical external signals affect the score. Medium/low high-confidence
+            signals may affect score automatically if policy permits.
+          </li>
+          <li>
+            <strong>Risk signal generation:</strong> Create <code>external_risk_signal</code> with article link, matched entity,
+            event type, severity, confidence, internal overlap, explanation, reviewer status, and score penalty.
+          </li>
+        </ol>
+      </section>
+
+      <section id="I">
+        <h2>I. APIs</h2>
+        <p>Base route: <code>/api/vendor-intelligence</code>. All APIs accept <code>plant_sk</code> query parameter, default <code>3</code>.</p>
+
+        <details open>
+          <summary>1. Vendor Score Summary</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/vendors/{vendor_id}/score?plant_sk=3</code></p>
+            <pre><code>{
+  "vendor_id": "VEN_8F65D2",
+  "vendor_name": "KANT POLYMERS",
+  "score_date": "2026-05-06",
+  "score": 77.3,
+  "band": "ACCEPTABLE",
+  "recommendation": "CONDITIONALLY_RECOMMENDED",
+  "score_version": "VIE_SCORE_V1",
+  "top_negative_factors": [
+    {"factor": "failed_test_severity", "subscore": 64, "reason": "1 critical and 1 major failed test pattern"},
+    {"factor": "year_over_year_trend", "subscore": 60, "reason": "Failure rate increased vs previous year"}
+  ],
+  "last_calculated_at": "2026-05-06T02:10:00Z"
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>2. Vendor Score Explanation</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/vendors/{vendor_id}/score/explanation</code></p>
+            <pre><code>{
+  "vendor_id": "VEN_8F65D2",
+  "score": 77.3,
+  "formula": "weighted_average_v1",
+  "factors": [
+    {"name": "quality_pass_rate", "weight": 0.22, "raw_value": 91.0, "subscore": 91, "weighted_points": 20.02},
+    {"name": "repeated_material_failure_rate", "weight": 0.14, "raw_value": 0.10, "subscore": 75, "weighted_points": 10.50}
+  ],
+  "trace": {
+    "tested_lots": 48,
+    "failed_lots": 4,
+    "impacted_sfg_batches": 3,
+    "impacted_fg_batches": 4,
+    "approved_external_signals": 1,
+    "open_enterprise_risks": 1
+  }
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>3. Vendor Material Graph Data</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/vendors/{vendor_id}/graph?depth=fg&include_failures=true</code></p>
+            <pre><code>{
+  "nodes": [
+    {"id": "VEN_8F65D2", "type": "vendor", "label": "KANT POLYMERS", "score": 77.3},
+    {"id": "MAT_105923", "type": "material", "label": "BOPP PLAIN 295mmX 25mic ROLL", "material_type": "PM"},
+    {"id": "FG_500781||PDA3004", "type": "fg_batch", "label": "500781 / PDA3004"}
+  ],
+  "edges": [
+    {"source": "VEN_8F65D2", "target": "MAT_105923", "relation": "supplies", "lot_count": 12},
+    {"source": "MAT_105923", "target": "FG_500781||PDA3004", "relation": "used_in", "failed": false}
+  ],
+  "summary": {"materials": 4, "internal_products": 8, "sfg_batches": 2, "fg_batches": 18}
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>4. Repeated Failed Materials</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/vendors/{vendor_id}/failed-materials?repeated=true&year=2026</code></p>
+            <pre><code>{
+  "vendor_id": "VEN_8F65D2",
+  "repeated_failed_materials": [
+    {
+      "material_code": "105923",
+      "material_name": "BOPP PLAIN 295mmX 25mic ROLL",
+      "failed_lot_count": 3,
+      "repeated_failed_tests": ["RSD_PF", "AVG_PF"],
+      "first_failure_date": "2026-01-14",
+      "latest_failure_date": "2026-04-02",
+      "impacted_fg_batches": 5,
+      "pattern_type": "VENDOR_MATERIAL_TEST_SPECIFIC"
+    }
+  ]
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>5. Impacted SFG/FG Batches</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/vendors/{vendor_id}/impact?material_code=105923</code></p>
+            <pre><code>{
+  "vendor_id": "VEN_8F65D2",
+  "material_code": "105923",
+  "material_lots": [
+    {
+      "material_batch_no": "80392595",
+      "failed_tests": [],
+      "impacted_sfg_batches": [],
+      "impacted_fg_batches": [
+        {"batch_id": "500781||PDA3004", "product_code": "500781", "batch_no": "PDA3004"},
+        {"batch_id": "506330||PDA3004", "product_code": "506330", "batch_no": "PDA3004"}
+      ]
+    }
+  ]
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>6. Same Material Comparison Between Two Products</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/materials/{material_code}/compare?product_a=500781&product_b=506330</code></p>
+            <pre><code>{
+  "material_code": "105923",
+  "material_name": "BOPP PLAIN 295mmX 25mic ROLL",
+  "product_a": {
+    "product_code": "500781",
+    "lots_supplied": 6,
+    "vendors_used": [{"vendor_id": "VEN_8F65D2", "vendor_name": "KANT POLYMERS"}],
+    "failed_test_count": 1,
+    "failure_rate": 0.1667,
+    "impacted_fg_batches": 3,
+    "risk_score": 42
+  },
+  "product_b": {
+    "product_code": "506330",
+    "lots_supplied": 4,
+    "vendors_used": [{"vendor_id": "VEN_8F65D2", "vendor_name": "KANT POLYMERS"}],
+    "failed_test_count": 0,
+    "failure_rate": 0.0,
+    "impacted_fg_batches": 2,
+    "risk_score": 22
+  },
+  "risk_difference": "Product 500781 has higher material risk due to failed test history."
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>7. Year-wise Vendor Performance</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/vendors/{vendor_id}/yearly-performance?from_year=2022&to_year=2026</code></p>
+            <pre><code>{
+  "vendor_id": "VEN_8F65D2",
+  "years": [
+    {"year": 2024, "materials_supplied": 2, "lots_supplied": 11, "failed_materials": 0, "failed_tests": 0, "impacted_sfg_batches": 0, "impacted_fg_batches": 0, "score": 91, "trend": "STABLE"},
+    {"year": 2025, "materials_supplied": 3, "lots_supplied": 18, "failed_materials": 1, "failed_tests": 2, "impacted_sfg_batches": 1, "impacted_fg_batches": 2, "score": 82, "trend": "DECLINING"}
+  ]
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>8. Failed Tests by Vendor/Material</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/vendors/{vendor_id}/failed-tests?material_code=105923</code></p>
+            <pre><code>{
+  "vendor_id": "VEN_8F65D2",
+  "material_code": "105923",
+  "failed_tests": [
+    {"test_name": "RSD_PF", "failure_count": 2, "severity": "MAJOR", "years": [2025, 2026]},
+    {"test_name": "AVG_PF", "failure_count": 1, "severity": "CRITICAL", "years": [2026]}
+  ],
+  "pattern_type": "TEST_SPECIFIC"
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>9. Vendor Recommendations</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/vendors/{vendor_id}/recommendation</code></p>
+            <pre><code>{
+  "vendor_id": "VEN_8F65D2",
+  "recommendation": "CONDITIONALLY_RECOMMENDED",
+  "score": 77.3,
+  "reason_codes": ["YOY_DECLINE", "OPEN_MEDIUM_RISK", "FAILED_TEST_PATTERN"],
+  "explanation": "Vendor is conditionally recommended. Score is acceptable, but monitoring is required because failure trend increased for material 105923 and one mitigation action is still open.",
+  "requires_approval": false,
+  "valid_until": "2026-08-06"
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>10. Pharma Digest Risk Signals</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/vendors/{vendor_id}/risk-signals?status=approved</code></p>
+            <pre><code>{
+  "vendor_id": "VEN_8F65D2",
+  "signals": [
+    {
+      "signal_id": "SIG_20260506_001",
+      "article_id": "ART_7421",
+      "title": "Packaging supplier faces quality warning after contamination observations",
+      "event_type": "QUALITY_WARNING",
+      "severity": "HIGH",
+      "confidence": 0.94,
+      "matched_materials": ["105923"],
+      "internal_overlap": true,
+      "score_penalty": 20,
+      "explanation": "Vendor and material matched internal master data; vendor has recent failed test pattern for same material."
+    }
+  ]
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>11. Enterprise Risk Register</summary>
+          <div class="body">
+            <p><code>GET /api/vendor-intelligence/enterprise-risks?vendor_id=VEN_8F65D2&status=open</code></p>
+            <pre><code>{
+  "risks": [
+    {
+      "risk_id": "RISK_10031",
+      "risk_type": "VENDOR_QUALITY",
+      "vendor_id": "VEN_8F65D2",
+      "material_code": "105923",
+      "severity": 4,
+      "probability": 3,
+      "impact": 4,
+      "risk_score": 48,
+      "status": "OPEN",
+      "owner": "QA Supplier Manager",
+      "audit_recommendation": "AUDIT_REQUIRED",
+      "next_review_date": "2026-06-05"
+    }
+  ]
+}</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>12. Create/Update Mitigation Action</summary>
+          <div class="body">
+            <p><code>POST /api/vendor-intelligence/enterprise-risks/{risk_id}/mitigations</code></p>
+            <pre><code>{
+  "action_text": "Request vendor CAPA and perform targeted audit for material 105923 process controls.",
+  "owner_id": "USR_QA_018",
+  "due_date": "2026-06-20",
+  "effectiveness_check": "No repeat RSD/AVG failure in next 3 supplied lots."
+}</code></pre>
+            <pre><code>{
+  "action_id": "ACT_90044",
+  "risk_id": "RISK_10031",
+  "status": "OPEN",
+  "created_at": "2026-05-06T10:30:00Z",
+  "message": "Mitigation action created and assigned to USR_QA_018."
+}</code></pre>
+          </div>
+        </details>
+      </section>
+
+      <section id="J">
+        <h2>J. Database Tables</h2>
+        <p>
+          Schemas are SQL-style and can be implemented in PostgreSQL, DuckDB-backed persisted tables, or a warehouse.
+          Keep <code>plant_sk</code>, <code>created_at</code>, <code>updated_at</code>, and <code>source_run_id</code> on all derived tables for traceability.
+        </p>
+
+        <pre><code>CREATE TABLE vendor_score_snapshot (
+  score_id                 VARCHAR PRIMARY KEY,
+  plant_sk                 INTEGER NOT NULL,
+  vendor_id                VARCHAR NOT NULL,
+  vendor_name              VARCHAR NOT NULL,
+  score_date               DATE NOT NULL,
+  score_value              DECIMAL(5,2) NOT NULL,
+  score_band               VARCHAR NOT NULL,
+  recommendation           VARCHAR,
+  formula_version          VARCHAR NOT NULL,
+  factor_scores_json       JSON NOT NULL,
+  explanation              TEXT,
+  evidence_level           VARCHAR DEFAULT 'NORMAL',
+  calculated_by_job_id     VARCHAR,
+  created_at               TIMESTAMP NOT NULL,
+  UNIQUE (plant_sk, vendor_id, score_date, formula_version)
+);
+
+CREATE TABLE vendor_material_performance (
+  performance_id           VARCHAR PRIMARY KEY,
+  plant_sk                 INTEGER NOT NULL,
+  vendor_id                VARCHAR NOT NULL,
+  vendor_name              VARCHAR NOT NULL,
+  material_code            VARCHAR NOT NULL,
+  material_name            VARCHAR,
+  material_type            VARCHAR NOT NULL,
+  material_group           VARCHAR,
+  year                     INTEGER,
+  first_supply_date        DATE,
+  latest_supply_date       DATE,
+  supplied_lot_count       INTEGER DEFAULT 0,
+  supplied_quantity        DECIMAL(18,4) DEFAULT 0,
+  tested_lot_count         INTEGER DEFAULT 0,
+  failed_lot_count         INTEGER DEFAULT 0,
+  failed_test_count        INTEGER DEFAULT 0,
+  oos_count                INTEGER DEFAULT 0,
+  pass_rate                DECIMAL(6,3),
+  repeated_failure_count   INTEGER DEFAULT 0,
+  impacted_sfg_count       INTEGER DEFAULT 0,
+  impacted_fg_count        INTEGER DEFAULT 0,
+  internal_product_count   INTEGER DEFAULT 0,
+  source_run_id            VARCHAR,
+  created_at               TIMESTAMP NOT NULL,
+  updated_at               TIMESTAMP NOT NULL
+);
+
+CREATE TABLE vendor_test_failure_summary (
+  summary_id               VARCHAR PRIMARY KEY,
+  plant_sk                 INTEGER NOT NULL,
+  vendor_id                VARCHAR NOT NULL,
+  material_code            VARCHAR,
+  product_code             VARCHAR,
+  batch_no                 VARCHAR,
+  year                     INTEGER,
+  test_name                VARCHAR NOT NULL,
+  test_category            VARCHAR,
+  failure_count            INTEGER DEFAULT 0,
+  failed_lot_count         INTEGER DEFAULT 0,
+  severity                 VARCHAR NOT NULL,
+  first_failure_date       DATE,
+  latest_failure_date      DATE,
+  repeated_failure_flag    BOOLEAN DEFAULT FALSE,
+  pattern_type             VARCHAR,
+  source_run_id            VARCHAR,
+  created_at               TIMESTAMP NOT NULL
+);
+
+CREATE TABLE vendor_failure_impact (
+  impact_id                VARCHAR PRIMARY KEY,
+  plant_sk                 INTEGER NOT NULL,
+  vendor_id                VARCHAR NOT NULL,
+  vendor_name              VARCHAR,
+  material_code            VARCHAR NOT NULL,
+  material_name            VARCHAR,
+  material_batch_no        VARCHAR NOT NULL,
+  material_type            VARCHAR NOT NULL,
+  failure_event_id         VARCHAR,
+  failed_tests_json        JSON,
+  sfg_product_code         VARCHAR,
+  sfg_batch_id             VARCHAR,
+  sfg_batch_no             VARCHAR,
+  fg_product_code          VARCHAR,
+  fg_batch_id              VARCHAR,
+  fg_batch_no              VARCHAR,
+  impact_level             VARCHAR NOT NULL,
+  released_fg_flag         BOOLEAN DEFAULT FALSE,
+  impact_reason            TEXT,
+  source_run_id            VARCHAR,
+  created_at               TIMESTAMP NOT NULL
+);
+
+CREATE TABLE material_product_comparison (
+  comparison_id            VARCHAR PRIMARY KEY,
+  plant_sk                 INTEGER NOT NULL,
+  material_code            VARCHAR NOT NULL,
+  product_a_code           VARCHAR NOT NULL,
+  product_b_code           VARCHAR NOT NULL,
+  period_start             DATE,
+  period_end               DATE,
+  product_a_metrics_json   JSON NOT NULL,
+  product_b_metrics_json   JSON NOT NULL,
+  risk_delta               DECIMAL(8,3),
+  risk_difference_text     TEXT,
+  calculated_at            TIMESTAMP NOT NULL
+);
+
+CREATE TABLE vendor_yearly_performance (
+  yearly_id                VARCHAR PRIMARY KEY,
+  plant_sk                 INTEGER NOT NULL,
+  vendor_id                VARCHAR NOT NULL,
+  year                     INTEGER NOT NULL,
+  materials_supplied       INTEGER DEFAULT 0,
+  lots_supplied            INTEGER DEFAULT 0,
+  failed_materials         INTEGER DEFAULT 0,
+  failed_tests             INTEGER DEFAULT 0,
+  oos_count                INTEGER DEFAULT 0,
+  impacted_sfg_batches     INTEGER DEFAULT 0,
+  impacted_fg_batches      INTEGER DEFAULT 0,
+  pass_rate                DECIMAL(6,3),
+  score_value              DECIMAL(5,2),
+  previous_year_score      DECIMAL(5,2),
+  score_delta              DECIMAL(6,2),
+  trend                    VARCHAR,
+  created_at               TIMESTAMP NOT NULL,
+  UNIQUE (plant_sk, vendor_id, year)
+);
+
+CREATE TABLE vendor_recommendation (
+  recommendation_id        VARCHAR PRIMARY KEY,
+  plant_sk                 INTEGER NOT NULL,
+  vendor_id                VARCHAR NOT NULL,
+  score_id                 VARCHAR NOT NULL,
+  recommendation           VARCHAR NOT NULL,
+  reason_codes_json        JSON NOT NULL,
+  explanation_text         TEXT NOT NULL,
+  requires_approval        BOOLEAN DEFAULT FALSE,
+  approval_status          VARCHAR DEFAULT 'NOT_REQUIRED',
+  reviewer_id              VARCHAR,
+  generated_at             TIMESTAMP NOT NULL,
+  valid_until              DATE
+);
+
+CREATE TABLE pharma_digest_article (
+  article_id               VARCHAR PRIMARY KEY,
+  source_name              VARCHAR DEFAULT 'Caliber Pharma Digest',
+  source_url               VARCHAR NOT NULL,
+  canonical_url            VARCHAR,
+  title                    TEXT NOT NULL,
+  body_text                TEXT,
+  published_at             TIMESTAMP,
+  ingested_at              TIMESTAMP NOT NULL,
+  article_hash             VARCHAR NOT NULL,
+  language                 VARCHAR DEFAULT 'en',
+  tags_json                JSON,
+  ingestion_status         VARCHAR NOT NULL,
+  duplicate_of             VARCHAR,
+  UNIQUE (article_hash)
+);
+
+CREATE TABLE nlp_entity_extraction (
+  entity_id                VARCHAR PRIMARY KEY,
+  article_id               VARCHAR NOT NULL,
+  entity_text              VARCHAR NOT NULL,
+  normalized_text          VARCHAR NOT NULL,
+  entity_type              VARCHAR NOT NULL,
+  start_offset             INTEGER,
+  end_offset               INTEGER,
+  extraction_method        VARCHAR NOT NULL,
+  extraction_confidence    DECIMAL(6,4),
+  matched_master_type      VARCHAR,
+  matched_master_id        VARCHAR,
+  match_confidence         DECIMAL(6,4),
+  match_reason             TEXT,
+  review_status            VARCHAR DEFAULT 'PENDING',
+  reviewer_id              VARCHAR,
+  reviewed_at              TIMESTAMP,
+  created_at               TIMESTAMP NOT NULL
+);
+
+CREATE TABLE external_risk_signal (
+  signal_id                VARCHAR PRIMARY KEY,
+  plant_sk                 INTEGER NOT NULL,
+  article_id               VARCHAR NOT NULL,
+  vendor_id                VARCHAR,
+  material_code            VARCHAR,
+  product_code             VARCHAR,
+  event_type               VARCHAR NOT NULL,
+  severity                 VARCHAR NOT NULL,
+  probability              INTEGER,
+  confidence               DECIMAL(6,4) NOT NULL,
+  signal_date              DATE NOT NULL,
+  risk_keywords_json       JSON,
+  internal_problem_flag    BOOLEAN DEFAULT FALSE,
+  score_penalty            DECIMAL(6,2) DEFAULT 0,
+  explainability_json      JSON NOT NULL,
+  review_status            VARCHAR DEFAULT 'PENDING',
+  active_flag              BOOLEAN DEFAULT TRUE,
+  created_at               TIMESTAMP NOT NULL,
+  updated_at               TIMESTAMP NOT NULL
+);
+
+CREATE TABLE enterprise_risk_register (
+  risk_id                  VARCHAR PRIMARY KEY,
+  plant_sk                 INTEGER NOT NULL,
+  risk_type                VARCHAR NOT NULL,
+  vendor_id                VARCHAR,
+  material_code            VARCHAR,
+  product_code             VARCHAR,
+  source_signal_id         VARCHAR,
+  title                    VARCHAR NOT NULL,
+  description              TEXT,
+  severity                 INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 5),
+  probability              INTEGER NOT NULL CHECK (probability BETWEEN 1 AND 5),
+  impact                   INTEGER NOT NULL CHECK (impact BETWEEN 1 AND 5),
+  risk_score               INTEGER NOT NULL,
+  risk_status              VARCHAR NOT NULL,
+  risk_owner_id            VARCHAR,
+  escalation_level         VARCHAR DEFAULT 'NONE',
+  audit_recommendation     VARCHAR,
+  next_review_date         DATE,
+  created_at               TIMESTAMP NOT NULL,
+  updated_at               TIMESTAMP NOT NULL,
+  closed_at                TIMESTAMP
+);
+
+CREATE TABLE risk_mitigation_action (
+  action_id                VARCHAR PRIMARY KEY,
+  risk_id                  VARCHAR NOT NULL,
+  action_text              TEXT NOT NULL,
+  owner_id                 VARCHAR NOT NULL,
+  due_date                 DATE NOT NULL,
+  status                   VARCHAR NOT NULL,
+  effectiveness_check      TEXT,
+  closure_evidence_url     VARCHAR,
+  overdue_flag             BOOLEAN DEFAULT FALSE,
+  created_at               TIMESTAMP NOT NULL,
+  updated_at               TIMESTAMP NOT NULL,
+  closed_at                TIMESTAMP
+);</code></pre>
+      </section>
+
+      <section id="K">
+        <h2>K. Background Jobs</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Job</th>
+              <th>Schedule</th>
+              <th>Reads</th>
+              <th>Writes</th>
+              <th>Failure Handling</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Daily vendor score recalculation</td>
+              <td>Daily 02:00 plant local time; also on-demand after risk approval</td>
+              <td>All derived performance/risk tables</td>
+              <td>vendor_score_snapshot, vendor_recommendation</td>
+              <td>Keep previous score; raise job failure alert</td>
+            </tr>
+            <tr>
+              <td>Daily material performance aggregation</td>
+              <td>Daily 00:30</td>
+              <td>batch_detail, product_list, test_result, parent_child</td>
+              <td>vendor_material_performance</td>
+              <td>Retry once; log data quality exceptions by vendor/material</td>
+            </tr>
+            <tr>
+              <td>Daily failed test summary update</td>
+              <td>Daily 01:00</td>
+              <td>test_result, qams, batch_detail</td>
+              <td>vendor_test_failure_summary</td>
+              <td>Reject unknown PF schema only for affected columns; continue known columns</td>
+            </tr>
+            <tr>
+              <td>Monthly/yearly vendor performance aggregation</td>
+              <td>Monthly first day; year-end finalization</td>
+              <td>vendor_material_performance, vendor_score_snapshot</td>
+              <td>vendor_yearly_performance</td>
+              <td>Rebuild affected years if late data appears</td>
+            </tr>
+            <tr>
+              <td>Pharma Digest article ingestion</td>
+              <td>Hourly or daily depending on source update frequency</td>
+              <td>Caliber Pharma Digest</td>
+              <td>pharma_digest_article</td>
+              <td>Dedupe by hash; store failed URLs with reason</td>
+            </tr>
+            <tr>
+              <td>NLP entity extraction</td>
+              <td>After ingestion; batch every 30 minutes</td>
+              <td>pharma_digest_article</td>
+              <td>nlp_entity_extraction</td>
+              <td>Route parse errors to review queue; retain article</td>
+            </tr>
+            <tr>
+              <td>Entity matching</td>
+              <td>After extraction</td>
+              <td>nlp_entity_extraction, vendor/material master</td>
+              <td>nlp_entity_extraction match fields</td>
+              <td>Ambiguous matches remain pending</td>
+            </tr>
+            <tr>
+              <td>External risk signal generation</td>
+              <td>After matching and review; daily reconciliation</td>
+              <td>approved NLP entities, internal problem summaries</td>
+              <td>external_risk_signal</td>
+              <td>Signals require evidence; no score penalty for rejected signals</td>
+            </tr>
+            <tr>
+              <td>Enterprise risk escalation</td>
+              <td>Daily 08:00</td>
+              <td>enterprise_risk_register, mitigation actions</td>
+              <td>risk status, escalation logs, alerts</td>
+              <td>Escalate overdue critical/high risks to owner and QA leadership</td>
+            </tr>
+            <tr>
+              <td>Dashboard cache refresh</td>
+              <td>After all daily jobs; on-demand per vendor</td>
+              <td>all snapshot tables</td>
+              <td>cache tables or Redis keys if introduced</td>
+              <td>Serve last successful cache with stale flag</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="L">
+        <h2>L. Dashboard and Graph Requirements</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Dashboard/Graph</th>
+              <th>Backend Data Needed</th>
+              <th>Suggested API</th>
+              <th>Notes for UI Team</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vendor score trend</td>
+              <td>score snapshots by date/year with score band and recommendation</td>
+              <td><code>/vendors/{vendor_id}/yearly-performance</code></td>
+              <td>Show score line, band background, and reasons on hover.</td>
+            </tr>
+            <tr>
+              <td>Material supplied by vendor</td>
+              <td>material_code, name, type, lot count, quantity, pass rate, failed count</td>
+              <td><code>/vendors/{vendor_id}/material-performance</code></td>
+              <td>Allow filter by RM/PM, year, failed only.</td>
+            </tr>
+            <tr>
+              <td>Product/material genealogy graph</td>
+              <td>nodes and edges for vendor/material/product/SFG/FG</td>
+              <td><code>/vendors/{vendor_id}/graph</code></td>
+              <td>Node IDs must support compound batch IDs like <code>500781||PDA3004</code>.</td>
+            </tr>
+            <tr>
+              <td>Failed material trend</td>
+              <td>failed material count by month/year and material</td>
+              <td><code>/vendors/{vendor_id}/failed-materials</code></td>
+              <td>Stack by material group and severity.</td>
+            </tr>
+            <tr>
+              <td>Failed test distribution</td>
+              <td>test_name, severity, count, material, product, year</td>
+              <td><code>/vendors/{vendor_id}/failed-tests</code></td>
+              <td>Bar chart plus table with drilldown to batches.</td>
+            </tr>
+            <tr>
+              <td>Impacted SFG/FG batch graph</td>
+              <td>failure impact paths and batch statuses</td>
+              <td><code>/vendors/{vendor_id}/impact</code></td>
+              <td>Highlight released FGs and failed material lots.</td>
+            </tr>
+            <tr>
+              <td>Same material comparison</td>
+              <td>side-by-side product metrics and risk delta</td>
+              <td><code>/materials/{material_code}/compare</code></td>
+              <td>Use same unit labels; show why risk differs.</td>
+            </tr>
+            <tr>
+              <td>Vendor year-by-year performance</td>
+              <td>materials, lots, failed materials, failed tests, impacted SFG/FG, score, trend</td>
+              <td><code>/vendors/{vendor_id}/yearly-performance</code></td>
+              <td>Support annual vendor review export.</td>
+            </tr>
+            <tr>
+              <td>External news risk timeline</td>
+              <td>article date, event type, severity, confidence, internal overlap</td>
+              <td><code>/vendors/{vendor_id}/risk-signals</code></td>
+              <td>Separate pending vs approved signals visually.</td>
+            </tr>
+            <tr>
+              <td>Enterprise risk heatmap</td>
+              <td>severity, probability, impact, risk score, status, owner</td>
+              <td><code>/enterprise-risks</code></td>
+              <td>Heatmap by severity/probability; table by owner and overdue action.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="M">
+        <h2>M. Security, Compliance, and Audit</h2>
+        <table>
+          <thead><tr><th>Area</th><th>Requirement</th><th>Implementation Detail</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Role-based access control</td>
+              <td>Restrict score viewing, recommendation approval, risk editing, and NLP review.</td>
+              <td>Roles: <code>VENDOR_VIEWER</code>, <code>QA_ANALYST</code>, <code>QA_APPROVER</code>, <code>RISK_OWNER</code>, <code>ADMIN</code>.</td>
+            </tr>
+            <tr>
+              <td>Audit trail</td>
+              <td>Track every score calculation, recommendation change, risk status change, and mitigation update.</td>
+              <td>Store actor, timestamp, old value, new value, reason, source job ID.</td>
+            </tr>
+            <tr>
+              <td>Score calculation traceability</td>
+              <td>Each score must be reproducible.</td>
+              <td>Persist formula version, factor weights, raw metrics, source table run IDs, and generated explanation.</td>
+            </tr>
+            <tr>
+              <td>Data lineage</td>
+              <td>Every snapshot must point back to source files/tables and job run.</td>
+              <td>Use <code>source_run_id</code>, source file checksum, plant_sk, and aggregation timestamp.</td>
+            </tr>
+            <tr>
+              <td>Human approval for NLP risk</td>
+              <td>High/critical NLP risk cannot automatically affect vendor status unless approved.</td>
+              <td>Pending external signals are visible but excluded from score penalty until approved, unless policy says otherwise.</td>
+            </tr>
+            <tr>
+              <td>GxP compliance</td>
+              <td>System outputs must be explainable and reviewable.</td>
+              <td>No black-box blocking. Keep deterministic scoring rules and validation evidence.</td>
+            </tr>
+            <tr>
+              <td>AI/NLP explainability</td>
+              <td>Users must see why an article matched a vendor/material and why it created risk.</td>
+              <td>Store matched text span, confidence, risk keywords, event type, article link, and internal overlap reason.</td>
+            </tr>
+            <tr>
+              <td>Data privacy</td>
+              <td>Avoid exposing confidential vendor risk details to unauthorized users.</td>
+              <td>Apply row-level filtering by plant and role; mask reviewer comments where needed.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="N">
+        <h2>N. Implementation Roadmap</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Phase</th>
+              <th>Backend Tasks</th>
+              <th>Database Tasks</th>
+              <th>APIs</th>
+              <th>Testing Requirements</th>
+              <th>Deliverables</th>
+              <th>Complexity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Phase 1: Core data aggregation</td>
+              <td>Create vendor_intelligence package, vendor normalization, material lot aggregation, product type mapping, vendor/material master views.</td>
+              <td>Create performance tables, job run table, vendor alias table if absent.</td>
+              <td>Vendor list, vendor materials, material performance.</td>
+              <td>Unit tests for vendor normalization, duplicate lots, RM/PM/SFG/FG mapping.</td>
+              <td>Daily vendor/material supply snapshot.</td>
+              <td>Medium</td>
+            </tr>
+            <tr>
+              <td>Phase 2: Failure and impact analysis</td>
+              <td>Build failed test parser, failure event builder, genealogy impact tracer, pattern classifier.</td>
+              <td>Create failure summary and impact tables.</td>
+              <td>Repeated failed materials, failed tests, impacted batches, impact graph.</td>
+              <td>Test PF/OOS parsing, same-batch compound IDs, RM->SFG->FG and PM->FG paths.</td>
+              <td>Failure impact engine with graph payloads.</td>
+              <td>High</td>
+            </tr>
+            <tr>
+              <td>Phase 3: Vendor scoring</td>
+              <td>Implement scoring formula, factor calculators, formula versioning, score explanation.</td>
+              <td>Create vendor_score_snapshot and formula config seed.</td>
+              <td>Score summary, score explanation.</td>
+              <td>Golden test cases for each factor and final weighted score.</td>
+              <td>0-100 vendor scores with traceability.</td>
+              <td>Medium</td>
+            </tr>
+            <tr>
+              <td>Phase 4: Vendor recommendations</td>
+              <td>Implement recommendation rules, overrides, reason codes, approval flag.</td>
+              <td>Create vendor_recommendation.</td>
+              <td>Vendor recommendation endpoint.</td>
+              <td>Rule matrix tests for all six recommendation statuses.</td>
+              <td>Explainable recommendation per vendor.</td>
+              <td>Medium</td>
+            </tr>
+            <tr>
+              <td>Phase 5: Yearly performance analytics</td>
+              <td>Yearly aggregation, YoY deltas, trend classifier.</td>
+              <td>Create vendor_yearly_performance.</td>
+              <td>Year-wise performance endpoint.</td>
+              <td>Tests for date bucketing, late-arriving data rebuild, trend classification.</td>
+              <td>Annual vendor review dataset.</td>
+              <td>Medium</td>
+            </tr>
+            <tr>
+              <td>Phase 6: Pharma Digest NLP integration</td>
+              <td>Article ingestion, text cleaning, NLP extraction, entity matching, review workflow, risk signal generation.</td>
+              <td>Create digest article, NLP extraction, risk signal tables.</td>
+              <td>Digest articles, risk signals, entity review APIs.</td>
+              <td>Precision/recall evaluation set, false-positive tests, duplicate article tests.</td>
+              <td>Approved external risk signals linked to vendor/material master.</td>
+              <td>High</td>
+            </tr>
+            <tr>
+              <td>Phase 7: Enterprise risk management</td>
+              <td>Risk register CRUD, risk score, mitigation actions, escalation rules, audit recommendation.</td>
+              <td>Create enterprise_risk_register and risk_mitigation_action.</td>
+              <td>Risk register and mitigation APIs.</td>
+              <td>RBAC tests, status transition tests, overdue escalation tests.</td>
+              <td>Operational ERM workflow for vendor/material risks.</td>
+              <td>High</td>
+            </tr>
+            <tr>
+              <td>Phase 8: Dashboard APIs and alerts</td>
+              <td>Dashboard summary DTOs, graph DTO optimization, cache refresh, notification rules.</td>
+              <td>Create alert log/cache tables if required.</td>
+              <td>Dashboard summary, alerts, graph APIs.</td>
+              <td>Performance tests on top vendors/materials, contract tests for UI payloads.</td>
+              <td>Stable backend contracts for dashboard and graph teams.</td>
+              <td>Medium</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="O">
+        <h2>O. Acceptance Criteria</h2>
+        <table>
+          <thead><tr><th>Feature</th><th>Acceptance Criteria</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Vendor scoring</td>
+              <td>Given a vendor with supply/test/impact/risk data, API returns score 0-100, band, recommendation, factor scores, raw metric trace, and formula version. Recalculation is deterministic for same input snapshot.</td>
+            </tr>
+            <tr>
+              <td>Material performance</td>
+              <td>For each vendor/material/year, system returns supplied lot count, failed lot count, failed test count, pass rate, impacted SFG/FG counts, and latest supply date.</td>
+            </tr>
+            <tr>
+              <td>Failure detection</td>
+              <td>A lot is marked failed when any configured PF/status/OOS/OOT field indicates failure. Unknown statuses do not count as failures and are logged as data quality warnings.</td>
+            </tr>
+            <tr>
+              <td>Repeated failed materials</td>
+              <td>System identifies same vendor + same material + same failed test in at least two lots during the configured period and returns pattern type.</td>
+            </tr>
+            <tr>
+              <td>Impacted batch tracing</td>
+              <td>For failed RM/PM lots, API returns impacted SFG/FG batch IDs and product codes. Shared batch numbers are represented using compound IDs where needed.</td>
+            </tr>
+            <tr>
+              <td>Same material comparison</td>
+              <td>API compares one material across two internal products and returns vendors, lots, failed tests, failure rate, impacted batches, risk score, and risk difference explanation.</td>
+            </tr>
+            <tr>
+              <td>Yearly performance</td>
+              <td>API returns yearly materials supplied, lots supplied, failed materials, failed tests, impacted SFG/FG, score, score delta, and trend classification.</td>
+            </tr>
+            <tr>
+              <td>Recommendations</td>
+              <td>All six recommendation categories can be produced by rule tests, and each response includes reason codes and human-readable explanation.</td>
+            </tr>
+            <tr>
+              <td>Digest ingestion</td>
+              <td>Ingestion stores new articles, dedupes existing articles by hash/URL, and records ingestion status for failures.</td>
+            </tr>
+            <tr>
+              <td>NLP matching</td>
+              <td>Matched entities include extraction confidence, match confidence, matched master ID, match reason, and review status. Ambiguous high-impact signals require human review.</td>
+            </tr>
+            <tr>
+              <td>External risk signals</td>
+              <td>Approved matched Digest signals create external risk records with severity, event type, article link, internal overlap flag, score penalty, and explanation.</td>
+            </tr>
+            <tr>
+              <td>Enterprise risk management</td>
+              <td>Risk register supports create/update/status change, severity/probability/impact scoring, owner, mitigation actions, escalation flag, audit recommendation, and audit trail.</td>
+            </tr>
+            <tr>
+              <td>Security and audit</td>
+              <td>Unauthorized users cannot approve NLP risk or edit enterprise risk. All score/risk/recommendation changes are auditable.</td>
+            </tr>
+            <tr>
+              <td>Performance</td>
+              <td>Vendor score summary returns within 1 second from snapshot tables. Graph APIs return within 3 seconds for vendors with up to 5,000 edges using pagination or depth filters.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="P">
+        <h2>P. Risks and Open Questions</h2>
+        <h3>Risks</h3>
+        <table>
+          <thead><tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Data availability risk</td>
+              <td>Some batches may not have test rows, vendor names, or complete genealogy paths.</td>
+              <td>Use evidence level flags, data quality dashboard, and do not treat missing tests as passing or failing.</td>
+            </tr>
+            <tr>
+              <td>Master data quality risk</td>
+              <td>Vendor aliases and material names may be inconsistent.</td>
+              <td>Create alias table, normalized names, and review workflow for unknown vendors/materials.</td>
+            </tr>
+            <tr>
+              <td>NLP matching risk</td>
+              <td>Wrong vendor or material may be matched from a news article.</td>
+              <td>Use confidence thresholds, context windows, ambiguity review, and no automatic high-risk penalty without approval.</td>
+            </tr>
+            <tr>
+              <td>False-positive risk</td>
+              <td>External news can mention unrelated companies with similar names.</td>
+              <td>Require internal overlap and reviewer approval for high/critical signals.</td>
+            </tr>
+            <tr>
+              <td>Compliance risk</td>
+              <td>Black-box AI recommendations may not be acceptable for GxP decisions.</td>
+              <td>Use deterministic scoring formula, human approval, and full calculation traceability.</td>
+            </tr>
+            <tr>
+              <td>Performance risk</td>
+              <td>Graph traversal across large genealogy data may be slow.</td>
+              <td>Precompute impact tables, use depth limits, cache graph DTOs, index vendor/material/batch fields.</td>
+            </tr>
+            <tr>
+              <td>Business rule drift</td>
+              <td>Weights and recommendation thresholds may change.</td>
+              <td>Version formula configuration and store formula version per score snapshot.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Open Questions</h3>
+        <ol>
+          <li>What is the official vendor master source, or should the first release derive vendors from <code>Batch_Detail.VENDOR_NAME</code>?</li>
+          <li>Do we have vendor audit status and qualification status data today, or should Phase 1 seed these manually?</li>
+          <li>Which materials are considered critical? Is criticality available in master data, or should it be configured by material group/product dependency?</li>
+          <li>What is the required severity mapping for failed tests, OOS, OOT, deviations, CAPA, and recall-like events?</li>
+          <li>Should pending NLP risk signals affect score as a small provisional penalty, or only after human approval?</li>
+          <li>What is the official URL/API/RSS access pattern for Caliber Pharma Digest?</li>
+          <li>Who owns each enterprise risk type: QA, Procurement, Regulatory, Supply Chain, or ERM?</li>
+          <li>What approval workflow is required before a vendor recommendation can become <code>Blocked</code>?</li>
+          <li>Should score be plant-specific only, or should there also be enterprise-level rollup across plants?</li>
+          <li>What response-time SLA is required for graph APIs on the largest vendor/material combinations?</li>
+        </ol>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

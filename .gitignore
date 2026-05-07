@@ -35,9 +35,13 @@ config*.yaml
 .DS_Store
 Thumbs.db
 desktop.ini
+~$*.xlsx
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
+
+# Local nested clone used while setting up Azure DevOps
+Caliber-Genealogy/
