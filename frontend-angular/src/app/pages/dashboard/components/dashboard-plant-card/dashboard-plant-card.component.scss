@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.plant-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s, transform .15s;
+  padding: 18px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--pc-color, var(--accent));
+    opacity: 0;
+    transition: opacity .2s;
+  }
+
+  &:hover,
+  &.active {
+    border-color: var(--pc-color, var(--accent));
+    background: var(--pc-bg, rgba(0,55,211,0.05));
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
+
+    &::before { opacity: 1; }
+    .pc-arrow { transform: translateX(4px); color: var(--pc-color, var(--accent)); }
+  }
+}
+
+.pc-top { display: flex; flex-direction: column; gap: 3px; }
+.pc-sk {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--pc-color, var(--accent));
+  text-transform: uppercase;
+}
+.pc-name {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-bright);
+  line-height: 1.35;
+}
+.pc-total {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-bright);
+  margin-top: 4px;
+}
+.pc-total-lbl { font-size: 9px; color: var(--text-dim); font-weight: 400; margin-left: 2px; }
+.pc-types { display: flex; flex-wrap: wrap; gap: 5px; }
+.pc-type-chip {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border: 1px solid;
+}
+.pc-chip-fg { color: #0b8043; border-color: rgba(11,128,67,.3); background: rgba(11,128,67,.07); }
+.pc-chip-sfg { color: #ff8f00; border-color: rgba(255,143,0,.3); background: rgba(255,143,0,.07); }
+.pc-chip-rm { color: #d32f2f; border-color: rgba(211,47,47,.3); background: rgba(211,47,47,.07); }
+.pc-chip-pm { color: #6a1b9a; border-color: rgba(106,27,154,.3); background: rgba(106,27,154,.07); }
+.pc-chip-cb { color: #0277bd; border-color: rgba(2,119,189,.3); background: rgba(2,119,189,.07); }
+.pc-arrow {
+  font-size: 14px;
+  color: var(--text-dim);
+  transition: transform .2s, color .2s;
+  align-self: flex-end;
+}

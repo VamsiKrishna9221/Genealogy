@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.type-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 16px 14px;
+  cursor: pointer;
+  position: relative;
+  transition: border-color .2s, background .2s, transform .15s;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--tc-color);
+    opacity: 0;
+    transition: opacity .2s;
+  }
+
+  &:hover,
+  &.active {
+    border-color: var(--tc-color);
+    background: var(--tc-bg);
+    transform: translateY(-1px);
+
+    &::after { opacity: 1; }
+    .tc-arrow { transform: translateX(3px); }
+  }
+}
+
+.tc-icon-wrap {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+
+  i { font-size: 14px; }
+}
+
+.tc-label {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.tc-full { font-size: 10px; color: var(--text-dim); margin-top: -2px; }
+.tc-count {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-bright);
+  margin-top: 4px;
+}
+.tc-unit { font-size: 9px; color: var(--text-dim); font-weight: 400; }
+.tc-arrow { font-size: 14px; margin-top: 2px; transition: transform .2s; }

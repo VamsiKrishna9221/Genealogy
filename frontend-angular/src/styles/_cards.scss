@@ -1,0 +1,24 @@
+.app-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.app-card-accent {
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--card-color, var(--accent));
+    opacity: 0;
+    transition: opacity .2s;
+  }
+
+  &:hover::before,
+  &.active::before {
+    opacity: 1;
+  }
+}

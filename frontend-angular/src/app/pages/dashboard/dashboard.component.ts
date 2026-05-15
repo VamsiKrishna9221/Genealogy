@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { GenealogyService } from '../../core/services/genealogy.service';
 import { BatchSummary, Plant } from '../../core/models/batch.model';
+import { DashboardModuleCard, DashboardTypeCard } from './dashboard.types';
 
 interface TypeCard {
   id: string;         // SAP param_value e.g. "FERT"
@@ -13,6 +14,16 @@ interface TypeCard {
   bgColor: string;
   count: number;
 }
+
+type DatePreset = 'quarterly' | 'halfyearly' | 'annual' | 'custom';
+
+const FIXED_DATE_RANGES: Record<Exclude<DatePreset, 'custom'>, { start: string; end: string }> = {
+  quarterly:  { start: '2025-10-01', end: '2025-12-31' },
+  halfyearly: { start: '2025-06-01', end: '2025-12-31' },
+  annual:     { start: '2025-01-01', end: '2025-12-31' },
+};
+
+const CUSTOM_YEARS = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
 
 /** Style look-up keyed by param_name (FG/SFG/RM/PM/CB) */
 const PARAM_NAME_STYLE: Record<string, { icon: string; color: string; bgColor: string; fullLabel: string }> = {
@@ -38,7 +49,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   productNames: Record<string, string> = {};
 
   /* ── module cards ── */
-  readonly cards = [
+  readonly cards: DashboardModuleCard[] = [
     {
       id: 'products',
       icon: 'pi-flask',
@@ -55,6 +66,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
       countLabel: 'Tree View',
       colorClass: 'card-genealogy',
     },
+    {
+      id: 'vendor-intelligence',
+      icon: 'pi-chart-line',
+      title: 'Vendor Intelligence',
+      description: 'Review client and vendor article signals from the PostgreSQL raw_articles intelligence feed.',
+      countLabel: 'PostgreSQL',
+      colorClass: 'card-genealogy',
+    },
   ];
 
   /* ── multi-panel state ── */
@@ -65,17 +84,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
   selectedPlantSk: number = 3;
 
   /* ── Level 1: type cards ── */
-  typeCards: TypeCard[] = [];
+  typeCards: DashboardTypeCard[] = [];
   productsLoading = false;
   private productsByType: Record<string, string[]> = {};
 
   /* ── Level 2: product list ── */
-  selectedType: TypeCard | null = null;
+  selectedType: DashboardTypeCard | null = null;
   displayedProducts: string[] = [];
   productSearch = '';
 
   /* ── Date filter ── */
-  datePreset: 'quarterly' | 'halfyearly' | 'annual' | 'custom' = 'annual';
+  datePreset: DatePreset = 'annual';
+  customYears = CUSTOM_YEARS;
+  selectedYear: number | null = null;
   customFrom = '';
   customTo   = '';
 
@@ -236,6 +257,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /* ── Card click ── */
   openCard(cardId: string) {
     if (cardId === 'genealogy') { this.router.navigate(['/tree']); return; }
+    if (cardId === 'vendor-intelligence') { this.router.navigate(['/vendor-intelligence']); return; }
     if (cardId === 'products') {
       this.panelLevel = 1;
       this.selectedType = null;
@@ -255,7 +277,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   /* ── Level 1 → 2 ── */
-  selectType(tc: TypeCard) {
+  selectType(tc: DashboardTypeCard) {
     this.selectedType = tc;
     this.selectedProduct = null;
     this.productSearch = '';
@@ -273,13 +295,41 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   /* ── Date filter helpers ── */
-  setPreset(p: 'quarterly' | 'halfyearly' | 'annual' | 'custom') {
+  setPreset(p: DatePreset) {
     this.datePreset = p;
-    if (p !== 'custom') this.applyDateFilter();
+    if (p !== 'custom') {
+      this.selectedYear = null;
+      this.applyDateFilter();
+    }
   }
 
   onCustomDateChange() {
+    this.selectedYear = null;
     if (this.customFrom && this.customTo) this.applyDateFilter();
+  }
+
+  selectCustomYear(year: number) {
+    this.datePreset = 'custom';
+    this.selectedYear = year;
+    this.customFrom = `${year}-01-01`;
+    this.customTo = `${year}-12-31`;
+    this.applyDateFilter();
+  }
+
+  dateRangeHint(): string {
+    if (this.datePreset === 'quarterly') return 'Oct 1 - Dec 31, 2025';
+    if (this.datePreset === 'halfyearly') return 'Jun 1 - Dec 31, 2025';
+    if (this.datePreset === 'annual') return 'Jan 1 - Dec 31, 2025';
+    if (this.selectedYear) return `${this.selectedYear}`;
+    return this.customFrom && this.customTo ? `${this.customFrom} to ${this.customTo}` : '';
+  }
+
+  dateRangeBadge(): string {
+    if (this.datePreset === 'quarterly') return 'Q4 2025';
+    if (this.datePreset === 'halfyearly') return 'H2 2025';
+    if (this.datePreset === 'annual') return '2025';
+    if (this.selectedYear) return `${this.selectedYear}`;
+    return this.customFrom && this.customTo ? 'Custom' : '';
   }
 
   openPicker(input: HTMLInputElement) {
@@ -287,18 +337,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private getDateRange(): { start: string; end: string } {
-    const now   = new Date();
-    const pad   = (n: number) => String(n).padStart(2, '0');
-    const fmt   = (d: Date)   => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-    const sub   = (months: number) => {
-      const d = new Date(now);
-      d.setMonth(d.getMonth() - months);
-      return d;
-    };
     switch (this.datePreset) {
-      case 'quarterly':  return { start: fmt(sub(3)),  end: fmt(now) };
-      case 'halfyearly': return { start: fmt(sub(6)),  end: fmt(now) };
-      case 'annual':     return { start: fmt(sub(12)), end: fmt(now) };
+      case 'quarterly':  return FIXED_DATE_RANGES.quarterly;
+      case 'halfyearly': return FIXED_DATE_RANGES.halfyearly;
+      case 'annual':     return FIXED_DATE_RANGES.annual;
       case 'custom':     return { start: this.customFrom, end: this.customTo };
     }
   }

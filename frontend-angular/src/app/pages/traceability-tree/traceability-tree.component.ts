@@ -4,8 +4,18 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { GenealogyService } from '../../core/services/genealogy.service';
-import { STAGE_COLORS, STAGE_NAMES, STATUS_LABEL, BackendBatch, GenealogyGraph, GenealogyNode, BatchSummary, VendorBatch, Plant } from '../../core/models/batch.model';
+import {
+  STAGE_COLORS, STAGE_NAMES, STATUS_LABEL, BackendBatch, GenealogyGraph,
+  GenealogyNode, BatchSummary, VendorBatch, Plant, TestResultSummary, TestResultRow
+} from '../../core/models/batch.model';
+import { TraceabilityTreeFacade } from './traceability-tree.facade';
+import {
+  batchNodeFromGraphNode as mapBatchNodeFromGraphNode,
+  batchNodeFromSummary as mapBatchNodeFromSummary,
+  computeStage as mapComputeStage,
+  mapQcRows as mapQcRowsToView,
+  stageFromProductSelection,
+} from './traceability-tree.mapper';
 
 interface BatchNode {
   id: string;
@@ -43,6 +53,39 @@ interface TypeCard {
   bgColor: string;
   count: number;
 }
+
+type QcStatus = 'passed' | 'failed' | 'unknown';
+
+interface QcTestView {
+  index: number;
+  testName: string;
+  status: QcStatus;
+  module: string;
+  type: string;
+  testDate: string;
+  duration: string;
+  arNo: string;
+  resultNo: string;
+  testCode: string;
+  criticalFlag: string;
+  limit: string;
+  lsl: string;
+  usl: string;
+  createdBy: string;
+  review: string;
+  investigation: string;
+  pfSummary: string;
+}
+
+type DatePreset = 'quarterly' | 'halfyearly' | 'annual' | 'custom';
+
+const FIXED_DATE_RANGES: Record<Exclude<DatePreset, 'custom'>, { start: string; end: string }> = {
+  quarterly: { start: '2025-10-01', end: '2025-12-31' },
+  halfyearly: { start: '2025-06-01', end: '2025-12-31' },
+  annual: { start: '2025-01-01', end: '2025-12-31' },
+};
+
+const CUSTOM_YEARS = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
 
 type ExpandSide = 'left' | 'right';
 interface VisualLink { from: string; to: string; }
@@ -133,6 +176,14 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   vendorLoading = false;
   vendorError = false;
 
+  /* QC test results overlay */
+  qcVisible = false;
+  qcBatch: BatchNode | null = null;
+  qcSummary: TestResultSummary | null = null;
+  qcRows: QcTestView[] = [];
+  qcLoading = false;
+  qcError = false;
+
   get vendorRmBatches(): VendorBatch[] {
     return this.vendorBatches.filter(b => b.product_type === 'RAW_MATERIAL');
   }
@@ -147,7 +198,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     this.vendorBatches = [];
     this.vendorLoading = true;
     this.vendorError = false;
-    this.svc.getVendorBatches(b.supplier).subscribe({
+    this.facade.getVendorBatches(b.supplier).subscribe({
       next: list => { this.vendorBatches = list; this.vendorLoading = false; },
       error: () => { this.vendorError = true; this.vendorLoading = false; }
     });
@@ -156,6 +207,14 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   closeVendorPanel() {
     this.vendorVisible = false;
     this.vendorBatch = null;
+  }
+
+  openVendorIntelligence(event: Event, b: BatchNode | null) {
+    event.stopPropagation();
+    this.vendorVisible = false;
+    this.router.navigate(['/vendor-intelligence'], {
+      queryParams: b?.supplier ? { vendor: b.supplier } : {}
+    });
   }
 
   vendorTypeColor(type: string): string {
@@ -169,6 +228,37 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   }
 
   /* ── expand (lazy load) state ── */
+  openQcPanel(event: Event, b: BatchNode) {
+    event.stopPropagation();
+    this.qcBatch = b;
+    this.qcVisible = true;
+    this.qcSummary = null;
+    this.qcRows = [];
+    this.qcLoading = true;
+    this.qcError = false;
+
+    this.facade.getTestResults(this.actualBatchNo(b.id)).subscribe({
+      next: summary => {
+        this.qcSummary = summary;
+        this.qcRows = this.mapQcRows(summary.tests ?? []);
+        this.qcLoading = false;
+      },
+      error: () => {
+        this.qcError = true;
+        this.qcLoading = false;
+      }
+    });
+  }
+
+  closeQcPanel() {
+    this.qcVisible = false;
+    this.qcBatch = null;
+    this.qcSummary = null;
+    this.qcRows = [];
+    this.qcLoading = false;
+    this.qcError = false;
+  }
+
   expandingKeys = new Set<string>();
   expandedKeys = new Set<string>();
   expansionAdded = new Map<string, string[]>(); // expansion key -> nodes added by that click
@@ -186,7 +276,9 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   selectedType: TypeCard | null = null;
   displayedProducts: string[] = [];
   productSearch = '';
-  datePreset: 'quarterly' | 'halfyearly' | 'annual' | 'custom' = 'annual';
+  datePreset: DatePreset = 'annual';
+  customYears = CUSTOM_YEARS;
+  selectedYear: number | null = null;
   customFrom = '';
   customTo = '';
   selectedProduct: string | null = null;
@@ -211,7 +303,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private svc: GenealogyService
+    private facade: TraceabilityTreeFacade
   ) {}
 
   get hasBatch(): boolean { return Object.keys(this.BATCHES).length > 0; }
@@ -240,7 +332,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     this.expandingKeys = new Set<string>();
     this.expansionAdded = new Map();
     this.expansionLinks = new Map();
-    this.svc.getGenealogy(batchNo).subscribe({
+    this.facade.getGenealogy(batchNo).subscribe({
       next: (graph: GenealogyGraph) => {
         this.applyRootOnly(graph, batchNo);
         this.liveLoading = false;
@@ -255,29 +347,9 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   private applyRootOnly(graph: GenealogyGraph, rootId: string) {
     const rootNode = graph.nodes.find(n => n.id === rootId);
     if (!rootNode) { this.applyGraph(graph); return; }
-    const b = (rootNode.data['batch'] ?? {}) as BackendBatch;
-    const statusMap: Record<string, string> = { released:'pass', rejected:'fail', quarantine:'hold', in_process:'pend' };
-    const qc: Record<string, number> = {};
-    const hasTests = (b.test_total ?? 0) > 0;
-    if (hasTests && b.test_pass_rate != null) qc['pass_rate'] = Math.round(b.test_pass_rate);
+    const rootBatch = mapBatchNodeFromGraphNode(rootNode, rootId);
     this.BATCHES = {
-      [rootId]: {
-        id: rootId,
-        name: b.description ?? b.product_code ?? rootId,
-        stage: this.computeStage(b),
-        qty: b.batch_size != null ? `${b.batch_size} kg` : '—',
-        status: statusMap[b.status] ?? 'pend',
-        supplier: b.manufacturer ?? 'Internal',
-        exp: b.batch_date ? b.batch_date.slice(0, 10) : '—',
-        lot: b.order_no ?? '—',
-        site: b.category ?? '—',
-        coa: '—',
-        qc,
-        testTotal: hasTests ? b.test_total : undefined,
-        testPassed: hasTests ? b.test_passed : undefined,
-        testFailed: hasTests ? b.test_failed : undefined,
-        children: []
-      }
+      [rootId]: rootBatch
     };
     this.currentView = 'tree';
     this.selectedId = null;
@@ -299,7 +371,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     const beforeIds = new Set(Object.keys(this.BATCHES));
     this.expandingKeys = new Set(this.expandingKeys).add(key);
 
-    this.svc.getGenealogy(id).subscribe({
+    this.facade.getGenealogy(id).subscribe({
       next: (graph: GenealogyGraph) => this.applySideExpansion(id, side, graph, key, beforeIds),
       error: () => this.cancelExpansion(key)
     });
@@ -342,7 +414,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
       this.finishExpansion(key, beforeIds, directLinks);
       return;
     }
-    forkJoin(fgIds.map(fgId => this.svc.getGenealogy(fgId).pipe(catchError(() => of(null))))).subscribe(graphs => {
+    forkJoin(fgIds.map(fgId => this.facade.getGenealogy(fgId).pipe(catchError(() => of(null))))).subscribe(graphs => {
       const links: VisualLink[] = [...directLinks];
       for (const fgGraph of graphs) {
         if (!fgGraph) continue;
@@ -363,7 +435,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
       this.finishExpansion(key, beforeIds, directLinks);
       return;
     }
-    forkJoin(fgIds.map(fgId => this.svc.getGenealogy(fgId).pipe(catchError(() => of(null))))).subscribe(graphs => {
+    forkJoin(fgIds.map(fgId => this.facade.getGenealogy(fgId).pipe(catchError(() => of(null))))).subscribe(graphs => {
       const links: VisualLink[] = [...directLinks];
       for (const fgGraph of graphs) {
         if (!fgGraph) continue;
@@ -411,28 +483,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   }
 
   private batchNodeFromGraphNode(node: GenealogyNode): BatchNode {
-    const b = (node.data['batch'] ?? {}) as BackendBatch;
-    const statusMap: Record<string, string> = { released:'pass', rejected:'fail', quarantine:'hold', in_process:'pend' };
-    const qc: Record<string, number> = {};
-    const hasTests = (b.test_total ?? 0) > 0;
-    if (hasTests && b.test_pass_rate != null) qc['pass_rate'] = Math.round(b.test_pass_rate);
-    return {
-      id: node.id,
-      name: b.description ?? b.product_code ?? node.id,
-      stage: this.computeStage(b),
-      qty: b.batch_size != null ? `${b.batch_size} kg` : '—',
-      status: statusMap[b.status] ?? 'pend',
-      supplier: b.manufacturer ?? 'Internal',
-      exp: b.batch_date ? b.batch_date.slice(0, 10) : '—',
-      lot: b.order_no ?? '—',
-      site: b.category ?? '—',
-      coa: '—',
-      qc,
-      testTotal: hasTests ? b.test_total : undefined,
-      testPassed: hasTests ? b.test_passed : undefined,
-      testFailed: hasTests ? b.test_failed : undefined,
-      children: []
-    };
+    return mapBatchNodeFromGraphNode(node);
   }
 
   private upsertGraphNode(graph: GenealogyGraph, id: string) {
@@ -743,6 +794,101 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     if (v == null) return 'var(--text-dim)';
     return v < 75 ? 'var(--fail)' : v < 88 ? 'var(--hold)' : 'var(--pass)';
   }
+
+  qcStatusLabel(status: QcStatus): string {
+    if (status === 'passed') return 'PASS';
+    if (status === 'failed') return 'FAIL';
+    return 'UNKNOWN';
+  }
+
+  qcStatusClass(status: QcStatus): string {
+    return `qc-status-${status}`;
+  }
+
+  private mapQcRows(tests: TestResultRow[]): QcTestView[] {
+    return tests.map((row, index) => {
+      const testName = this.displayValue(row.TEST_NAME);
+      return {
+        index: index + 1,
+        testName: testName === '-' ? `Test ${index + 1}` : testName,
+        status: this.qcRowStatus(row),
+        module: this.displayValue(row.MODULE_CATEGORY),
+        type: this.displayValue(row.TEST_TYPE),
+        testDate: this.formatDateTime(row.CREATED_ON),
+        duration: this.formatDuration(row.STANDARD_TIME),
+        arNo: this.displayValue(row.AR_NO),
+        resultNo: this.displayValue(row.RESULT_NO),
+        testCode: this.displayValue(row.TEST_CODE),
+        criticalFlag: this.displayValue(row.Critical_Flag),
+        limit: this.displayValue(row.PASS_LIMIT_DESCRIPTION),
+        lsl: this.displayValue(row.LSL),
+        usl: this.displayValue(row.USL),
+        createdBy: this.displayValue(row.CREATED_BY),
+        review: this.displayValue(row.REVIEW_COMMENT),
+        investigation: this.displayValue(row.INVESTIGATION_COMMENT),
+        pfSummary: this.pfSummary(row)
+      };
+    });
+  }
+
+  private qcRowStatus(row: TestResultRow): QcStatus {
+    const pfKeys = ['MIN_PF', 'MAX_PF', 'AVG_PF', 'SD_PF', 'RSD_PF', 'READINGS1_PF', 'READINGS2_PF'];
+    const values = pfKeys.map(key => String(row[key] ?? '').trim().toUpperCase());
+    const hasFailure = values.includes('FAIL') || ['OOS_FLAG_INSIGHTS', 'OOS_FLAG_NC']
+      .some(key => ['YES', 'Y', 'TRUE', '1'].includes(String(row[key] ?? '').trim().toUpperCase()));
+    if (hasFailure) return 'failed';
+    if (values.includes('PASS')) return 'passed';
+    return 'unknown';
+  }
+
+  private pfSummary(row: TestResultRow): string {
+    const fields: Array<[keyof TestResultRow, string]> = [
+      ['MIN_PF', 'Min'],
+      ['MAX_PF', 'Max'],
+      ['AVG_PF', 'Avg'],
+      ['SD_PF', 'SD'],
+      ['RSD_PF', 'RSD'],
+      ['READINGS1_PF', 'R1'],
+      ['READINGS2_PF', 'R2']
+    ];
+    const parts = fields
+      .map(([key, label]) => {
+        const value = this.displayValue(row[key]);
+        return value === '-' ? '' : `${label}: ${value}`;
+      })
+      .filter(Boolean);
+    return parts.length ? parts.join(' / ') : '-';
+  }
+
+  private formatDuration(value: unknown): string {
+    const display = this.displayValue(value);
+    if (display === '-') return '-';
+    const numeric = Number(display);
+    if (Number.isFinite(numeric) && numeric > 0) return `${numeric} min`;
+    return display;
+  }
+
+  private formatDateTime(value: unknown): string {
+    const display = this.displayValue(value);
+    if (display === '-') return '-';
+    const date = new Date(display);
+    if (Number.isNaN(date.getTime())) return display;
+    return date.toLocaleString('en-IN', {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  private displayValue(value: unknown): string {
+    if (value === null || value === undefined) return '-';
+    const display = String(value).trim();
+    if (!display || display === '-9999') return '-';
+    return display;
+  }
+
   statusDotColor(s: string){ const m: Record<string,string> = { pass:'var(--pass)',fail:'var(--fail)',hold:'var(--hold)',pend:'var(--pend)' }; return m[s] ?? 'var(--text-dim)'; }
 
   nodeIds() { return Object.keys(this.BATCHES); }
@@ -761,14 +907,14 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   private loadFilterData() {
     if (this.filterDataLoaded) return;
     this.filterDataLoaded = true;
-    this.svc.getPlants().subscribe({
+    this.facade.getPlants().subscribe({
       next: plants => {
         this.plants = plants;
         this.loadProductsForPlant(this.selectedPlantSk);
       },
       error: () => this.loadProductsForPlant(this.selectedPlantSk)
     });
-    this.svc.getProductNames(this.selectedPlantSk).subscribe({
+    this.facade.getProductNames(this.selectedPlantSk).subscribe({
       next: names => this.productNames = names
     });
   }
@@ -784,7 +930,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     this.displayedProducts = [];
     this.productBatches = [];
     this.loadProductsForPlant(this.selectedPlantSk);
-    this.svc.getProductNames(this.selectedPlantSk).subscribe({
+    this.facade.getProductNames(this.selectedPlantSk).subscribe({
       next: names => this.productNames = names
     });
   }
@@ -809,7 +955,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
       });
     }
 
-    this.svc.getProductTypes(plantSk).subscribe({
+    this.facade.getProductTypes(plantSk).subscribe({
       next: typeMap => {
         this.productsByType = {};
         for (const code of Object.keys(typeMap)) {
@@ -837,13 +983,41 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     this.displayedProducts = q ? base.filter(p => p.toLowerCase().includes(q)) : [...base];
   }
 
-  setPreset(p: 'quarterly' | 'halfyearly' | 'annual' | 'custom') {
+  setPreset(p: DatePreset) {
     this.datePreset = p;
-    if (p !== 'custom') this.applyDateFilter();
+    if (p !== 'custom') {
+      this.selectedYear = null;
+      this.applyDateFilter();
+    }
   }
 
   onCustomDateChange() {
+    this.selectedYear = null;
     if (this.customFrom && this.customTo) this.applyDateFilter();
+  }
+
+  selectCustomYear(year: number) {
+    this.datePreset = 'custom';
+    this.selectedYear = year;
+    this.customFrom = `${year}-01-01`;
+    this.customTo = `${year}-12-31`;
+    this.applyDateFilter();
+  }
+
+  dateRangeHint(): string {
+    if (this.datePreset === 'quarterly') return 'Oct 1 - Dec 31, 2025';
+    if (this.datePreset === 'halfyearly') return 'Jun 1 - Dec 31, 2025';
+    if (this.datePreset === 'annual') return 'Jan 1 - Dec 31, 2025';
+    if (this.selectedYear) return `${this.selectedYear}`;
+    return this.customFrom && this.customTo ? `${this.customFrom} to ${this.customTo}` : '';
+  }
+
+  dateRangeBadge(): string {
+    if (this.datePreset === 'quarterly') return 'Q4 2025';
+    if (this.datePreset === 'halfyearly') return 'H2 2025';
+    if (this.datePreset === 'annual') return '2025';
+    if (this.selectedYear) return `${this.selectedYear}`;
+    return this.customFrom && this.customTo ? 'Custom' : '';
   }
 
   openPicker(input: HTMLInputElement) {
@@ -851,18 +1025,10 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
   }
 
   private getDateRange(): { start: string; end: string } {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-    const sub = (months: number) => {
-      const d = new Date(now);
-      d.setMonth(d.getMonth() - months);
-      return d;
-    };
     switch (this.datePreset) {
-      case 'quarterly': return { start: fmt(sub(3)), end: fmt(now) };
-      case 'halfyearly': return { start: fmt(sub(6)), end: fmt(now) };
-      case 'annual': return { start: fmt(sub(12)), end: fmt(now) };
+      case 'quarterly': return FIXED_DATE_RANGES.quarterly;
+      case 'halfyearly': return FIXED_DATE_RANGES.halfyearly;
+      case 'annual': return FIXED_DATE_RANGES.annual;
       case 'custom': return { start: this.customFrom, end: this.customTo };
     }
   }
@@ -873,7 +1039,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     const e = (this.datePreset === 'custom' && !end) ? undefined : end;
 
     this.productsLoading = true;
-    this.svc.getProductTypesByDate(this.selectedPlantSk, s, e).subscribe({
+    this.facade.getProductTypesByDate(this.selectedPlantSk, s, e).subscribe({
       next: typeMap => {
         this.productsByType = {};
         for (const code of Object.keys(typeMap)) {
@@ -915,7 +1081,7 @@ export class TraceabilityTreeComponent implements OnInit, OnDestroy, AfterViewIn
     const { start, end } = this.getDateRange();
     const s = (this.datePreset === 'custom' && !start) ? undefined : start;
     const e = (this.datePreset === 'custom' && !end) ? undefined : end;
-    this.svc.getBatches(code, s, e).subscribe({
+    this.facade.getBatches(code, s, e).subscribe({
       next: batches => { this.productBatches = batches; this.batchesLoading = false; },
       error: () => { this.batchesLoading = false; this.batchesError = true; }
     });

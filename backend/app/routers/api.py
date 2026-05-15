@@ -6,6 +6,7 @@ import traceback
 import logging
 
 from app.data.loader import GenealogyDataLoader
+from app.data.postgres_service import PostgresConfigError, PostgresDatabaseService
 from app.models.schemas import (
     Batch, GenealogyGraph, GenealogyNode, GenealogyEdge,
     BatchSummary, ExpandRequest
@@ -28,6 +29,8 @@ def get_loader(plant_sk: int = 3) -> GenealogyDataLoader:
 
 # module logger
 logger = logging.getLogger(__name__)
+
+_postgres_service = PostgresDatabaseService()
 
 
 # ... insert other helpers (create_edge_with_metrics, build_graph_from_tree, etc.)
@@ -108,6 +111,43 @@ async def get_vendor_batches(vendor_name: str, plant_sk: int = 3):
     if not vendor_name or not vendor_name.strip():
         raise HTTPException(status_code=422, detail="vendor_name is required")
     return get_loader(plant_sk).get_vendor_batches(vendor_name)
+
+
+@router.get("/vendor-intelligence/clients", response_model=List[Dict])
+async def get_vendor_intelligence_clients():
+    """Return unique client/vendor names from public.raw_articles.clients."""
+    try:
+        return _postgres_service.get_clients()
+    except PostgresConfigError as exc:
+        logger.error("Vendor Intelligence PostgreSQL configuration error: %s", exc)
+        raise HTTPException(status_code=500, detail=str(exc))
+    except Exception:
+        logger.exception("Failed to load Vendor Intelligence client list")
+        raise HTTPException(
+            status_code=500,
+            detail="Could not load Vendor Intelligence client list",
+        )
+
+
+@router.get("/vendor-intelligence/client-details", response_model=List[Dict])
+async def get_vendor_intelligence_client_details(client_name: str):
+    """Return all public.raw_articles rows related to a selected client/vendor."""
+    if not client_name or not client_name.strip():
+        raise HTTPException(status_code=422, detail="client_name is required")
+    try:
+        return _postgres_service.get_articles_for_client(client_name.strip())
+    except PostgresConfigError as exc:
+        logger.error("Vendor Intelligence PostgreSQL configuration error: %s", exc)
+        raise HTTPException(status_code=500, detail=str(exc))
+    except Exception:
+        logger.exception(
+            "Failed to load Vendor Intelligence details for client '%s'",
+            client_name,
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="Could not load Vendor Intelligence details",
+        )
 
 @router.get("/batches", response_model=List[BatchSummary])
 async def get_batches_for_product(

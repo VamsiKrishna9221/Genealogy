@@ -1,0 +1,20 @@
+<div
+  class="comp-card {{ card.colorClass }}"
+  [class.active]="active"
+  (click)="selected.emit(card.id)"
+>
+  <div class="card-top">
+    <div class="card-icon">
+      <i class="pi {{ card.icon }}"></i>
+    </div>
+    <div class="card-title">{{ card.title }}</div>
+    <div class="card-desc">{{ card.description }}</div>
+  </div>
+  <div class="card-bottom">
+    <div class="card-count">
+      <strong *ngIf="card.id === 'products'">{{ productCount }}</strong>
+      {{ card.countLabel }}
+    </div>
+    <div class="card-arrow">{{ arrow }}</div>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+.p-datatable .p-datatable-thead > tr > th {
+  background: var(--panel) !important;
+  color: var(--text-dim) !important;
+  font-family: var(--mono) !important;
+  font-size: 9px !important;
+  letter-spacing: 2px !important;
+  text-transform: uppercase !important;
+  border-color: var(--border) !important;
+  padding: 10px 14px !important;
+  border-radius: 0 !important;
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  border-color: var(--border) !important;
+  padding: 9px 14px !important;
+  color: var(--text) !important;
+}
+
+.p-datatable .p-datatable-tbody > tr:hover > td {
+  background: var(--panel) !important;
+}
+
+.p-datatable .p-datatable-tbody > tr.p-highlight > td {
+  background: var(--accent-dim) !important;
+  color: var(--text) !important;
+}

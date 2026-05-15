@@ -1,0 +1,157 @@
+<div class="vendor-page">
+  <div class="topbar">
+    <button class="icon-btn" type="button" aria-label="Back to dashboard" (click)="goBack()">
+      <i class="pi pi-arrow-left"></i>
+    </button>
+    <div class="topbar-sep"></div>
+    <img src="assets/caliber-logo.webp" alt="Caliber" class="logo-img" />
+    <div class="topbar-sep"></div>
+    <span class="topbar-title">Vendor Intelligence</span>
+    <div class="topbar-count">
+      <span>{{ clients.length | number }}</span>
+      clients
+    </div>
+  </div>
+
+  <div class="vendor-content">
+    <aside class="vendor-list-panel">
+      <div class="panel-header">
+        <div>
+          <div class="eyebrow">CLIENTS / VENDORS</div>
+          <div class="panel-title">raw_articles</div>
+        </div>
+        <div class="panel-stat">{{ totalArticleCount | number }}</div>
+      </div>
+
+      <div class="search-box">
+        <i class="pi pi-search"></i>
+        <input
+          type="text"
+          placeholder="Search"
+          [(ngModel)]="clientSearch"
+          (ngModelChange)="filterClients()"
+        />
+      </div>
+
+      <div class="state" *ngIf="clientsLoading">
+        <div class="spinner"></div>
+        <span>Loading clients...</span>
+      </div>
+
+      <div class="state error" *ngIf="!clientsLoading && clientsError">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>{{ clientsError }}</span>
+      </div>
+
+      <div class="client-list" *ngIf="!clientsLoading && !clientsError">
+        <button
+          class="client-row"
+          type="button"
+          *ngFor="let client of filteredClients; trackBy: trackByClient"
+          [class.active]="selectedClient?.name === client.name"
+          (click)="selectClient(client)"
+        >
+          <span class="client-mark">{{ clientInitials(client.name) }}</span>
+          <span class="client-main">
+            <span class="client-name">{{ client.name }}</span>
+            <span class="client-meta">{{ client.article_count | number }} articles</span>
+          </span>
+          <i class="pi pi-angle-right"></i>
+        </button>
+
+        <div class="state" *ngIf="filteredClients.length === 0">
+          <span>No clients found</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="detail-panel">
+      <section class="detail-header">
+        <div>
+          <div class="eyebrow">SELECTED CLIENT / VENDOR</div>
+          <h1>{{ selectedClient?.name || 'No vendor selected' }}</h1>
+        </div>
+        <div class="detail-metrics" *ngIf="selectedClient">
+          <div class="metric">
+            <span>{{ articleRows.length | number }}</span>
+            rows
+          </div>
+          <div class="metric">
+            <span>{{ columns.length | number }}</span>
+            fields
+          </div>
+        </div>
+      </section>
+
+      <div class="state large" *ngIf="!selectedClient && !detailsLoading">
+        <i class="pi pi-database"></i>
+        <span>No vendor selected</span>
+      </div>
+
+      <div class="state large" *ngIf="detailsLoading">
+        <div class="spinner"></div>
+        <span>Loading related rows...</span>
+      </div>
+
+      <div class="state large error" *ngIf="!detailsLoading && detailsError">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>{{ detailsError }}</span>
+      </div>
+
+      <ng-container *ngIf="selectedClient && !detailsLoading && !detailsError">
+        <div class="state large" *ngIf="articleRows.length === 0">
+          <span>No rows found</span>
+        </div>
+
+        <div class="data-grid" *ngIf="articleRows.length > 0">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th *ngFor="let column of columns; trackBy: trackByColumn">{{ column }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  *ngFor="let row of articleRows; let rowIndex = index; trackBy: trackByRow"
+                  [class.active]="activeRowIndex === rowIndex"
+                  (click)="selectRow(rowIndex)"
+                >
+                  <td *ngFor="let column of columns; trackBy: trackByColumn">
+                    {{ preview(row[column]) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="row-detail" *ngIf="activeRow as row">
+            <div class="row-detail-head">
+              <div>
+                <div class="eyebrow">ROW DETAIL</div>
+                <div class="row-title">{{ preview(row.title, 90) }}</div>
+              </div>
+              <a
+                *ngIf="row.url as articleUrl"
+                class="icon-link"
+                [href]="articleUrl"
+                target="_blank"
+                rel="noopener"
+                aria-label="Open article"
+              >
+                <i class="pi pi-external-link"></i>
+              </a>
+            </div>
+
+            <div class="field-list">
+              <div class="field-row" *ngFor="let entry of activeEntries; trackBy: trackByEntry">
+                <div class="field-key">{{ entry.key }}</div>
+                <pre class="field-value">{{ entry.value }}</pre>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </ng-container>
+    </main>
+  </div>
+</div>

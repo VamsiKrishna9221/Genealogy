@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import {
   BatchSummary, DashboardData, GenealogyGraph, CppData, CqaData,
   ExpandNodeRequest, ExpandNodeResponse, TraceResult, GenealogyAnalytics,
-  BatchTrendsData, VendorBatch, Plant
+  BatchTrendsData, VendorBatch, Plant, TestResultSummary, VendorClient, RawArticle
 } from '../models/batch.model';
 import { environment } from '../../../environments/environment';
 
@@ -103,8 +103,8 @@ export class GenealogyService {
     return this.http.get<Record<string, unknown>>(`${API_BASE}/analytics/${batchNo}`);
   }
 
-  getTestResults(batchNo: string): Observable<Record<string, unknown>> {
-    return this.http.get<Record<string, unknown>>(`${API_BASE}/test-results/${batchNo}`);
+  getTestResults(batchNo: string): Observable<TestResultSummary> {
+    return this.http.get<TestResultSummary>(`${API_BASE}/test-results/${batchNo}`);
   }
 
   getGenealogyAnalytics(batchNo: string): Observable<GenealogyAnalytics> {
@@ -126,5 +126,14 @@ export class GenealogyService {
   getVendorBatches(vendorName: string): Observable<VendorBatch[]> {
     const params = new HttpParams().set('vendor_name', vendorName);
     return this.http.get<VendorBatch[]>(`${API_BASE}/vendor-batches`, { params });
+  }
+
+  getVendorIntelligenceClients(): Observable<VendorClient[]> {
+    return this.http.get<VendorClient[]>(`${API_BASE}/vendor-intelligence/clients`);
+  }
+
+  getVendorIntelligenceDetails(clientName: string): Observable<RawArticle[]> {
+    const params = new HttpParams().set('client_name', clientName);
+    return this.http.get<RawArticle[]>(`${API_BASE}/vendor-intelligence/client-details`, { params });
   }
 }

@@ -1,0 +1,15 @@
+<div
+  class="type-card"
+  [class.active]="active"
+  [style.--tc-color]="card.color"
+  [style.--tc-bg]="card.bgColor"
+  (click)="selected.emit(card)"
+>
+  <div class="tc-icon-wrap" [style.background]="card.bgColor">
+    <i class="pi {{ card.icon }}" [style.color]="card.color"></i>
+  </div>
+  <div class="tc-label" [style.color]="card.color">{{ card.label }}</div>
+  <div class="tc-full">{{ card.fullLabel }}</div>
+  <div class="tc-count">{{ card.count | number }}<span class="tc-unit"> {{ unit }}</span></div>
+  <div class="tc-arrow" [style.color]="card.color">→</div>
+</div>

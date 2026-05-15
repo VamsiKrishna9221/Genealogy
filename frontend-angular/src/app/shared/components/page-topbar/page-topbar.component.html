@@ -1,0 +1,33 @@
+<div class="page-topbar">
+  <button
+    class="topbar-icon-btn"
+    type="button"
+    aria-label="Back"
+    *ngIf="showBack"
+    (click)="back.emit()"
+  >
+    <i class="pi pi-arrow-left"></i>
+  </button>
+
+  <div class="logo-block" *ngIf="showLogo">
+    <img [src]="logoSrc" [alt]="logoAlt" class="logo-img" />
+  </div>
+
+  <div class="topbar-sep" *ngIf="showLogo || showBack"></div>
+
+  <div class="topbar-pill" *ngIf="statusLabel">
+    <div class="live-dot"></div>
+    <span>{{ statusLabel }}</span>
+  </div>
+
+  <div class="topbar-sep" *ngIf="statusLabel"></div>
+
+  <span class="topbar-module-label">{{ title }}</span>
+  <span class="topbar-sub-label" *ngIf="moduleLabel">{{ moduleLabel }}</span>
+
+  <div class="topbar-right">
+    <span class="topbar-clock" *ngIf="clock">{{ clock }}</span>
+    <span class="topbar-right-text" *ngIf="rightText">{{ rightText }}</span>
+    <div class="tb-user" *ngIf="userLabel">{{ userLabel }}</div>
+  </div>
+</div>

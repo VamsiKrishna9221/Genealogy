@@ -1,0 +1,7 @@
+<div class="metric-card" [style.--metric-accent]="accent">
+  <i class="{{ icon }}" *ngIf="icon"></i>
+  <div>
+    <span>{{ value ?? '-' }}</span>
+    <small>{{ label }}<ng-container *ngIf="unit"> {{ unit }}</ng-container></small>
+  </div>
+</div>

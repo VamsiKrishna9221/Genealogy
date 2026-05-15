@@ -1,0 +1,20 @@
+.app-page-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.app-section-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}

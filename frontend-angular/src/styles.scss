@@ -1,4 +1,9 @@
 /* ── CALIBER Design System ──────────────────────────────────────── */
+@use './styles/layout';
+@use './styles/cards';
+@use './styles/tables';
+@use './styles/states';
+
 :root {
   --bg: #ffffff;
   --panel: #f6f8fa;
@@ -160,6 +165,36 @@ body {
 .badge-pend  { color: var(--pend); border-color: var(--pend); background: rgba(30,136,229,0.07); }
 
 /* ── Animations ── */
+/* QC modal */
+button.meta-chip { background: transparent; line-height: 1.2; cursor: pointer; }
+.qc-chip { display: flex; align-items: center; gap: 2px; border-color: rgba(79,195,247,.28) !important; }
+.qc-chip:hover, .qc-chip.has-data { color: var(--accent) !important; border-color: rgba(79,195,247,.55) !important; background: rgba(79,195,247,.08); }
+.dp-section-title-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dp-mini-action { flex-shrink: 0; background: var(--surface); border: 1px solid var(--border2); color: var(--accent); cursor: pointer; font-family: var(--mono); font-size: 8px; letter-spacing: 1px; padding: 3px 6px; }
+.dp-mini-action:hover { background: var(--accent-dim); border-color: var(--accent); }
+.qc-panel { width: min(920px, calc(100vw - 48px)); max-height: 78vh; }
+.qc-reference-grid, .qc-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 16px; }
+.qc-ref-item, .qc-summary-card { background: var(--surface); border: 1px solid var(--border2); padding: 9px 10px; min-width: 0; }
+.qc-summary-label { display: block; font-family: var(--mono); font-size: 8px; letter-spacing: 1.5px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 4px; }
+.qc-summary-card strong { font-family: var(--mono); font-size: 18px; color: var(--text-bright); }
+.qc-table { border: 1px solid var(--border); background: var(--surface); }
+.qc-table-head, .qc-test-main { display: grid; grid-template-columns: minmax(220px,1fr) 76px 136px 72px; gap: 10px; align-items: center; }
+.qc-table-head { padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 8px; letter-spacing: 1.5px; color: var(--text-dim); text-transform: uppercase; }
+.qc-test-row { padding: 10px; border-bottom: 1px solid var(--border); }
+.qc-test-row:last-child { border-bottom: none; }
+.qc-test-name { display: flex; align-items: flex-start; gap: 7px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text-bright); line-height: 1.35; }
+.qc-test-index { width: 20px; flex-shrink: 0; text-align: right; font-family: var(--mono); font-size: 9px; color: var(--text-dim); }
+.qc-status-pill { justify-self: start; font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 1px; padding: 2px 7px; border: 1px solid var(--border2); }
+.qc-status-passed { color: var(--pass); background: rgba(0,230,118,.08); border-color: rgba(0,230,118,.28); }
+.qc-status-failed { color: var(--fail); background: rgba(255,82,82,.1); border-color: rgba(255,82,82,.28); }
+.qc-status-unknown { color: var(--text-dim); background: rgba(255,255,255,.03); }
+.qc-test-date, .qc-test-duration { font-family: var(--mono); font-size: 10px; color: var(--text-dim); }
+.qc-test-meta { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px 12px; margin-top: 8px; padding-left: 27px; font-family: var(--mono); font-size: 9px; color: var(--text-dim); line-height: 1.5; }
+.qc-test-meta span { min-width: 0; overflow-wrap: anywhere; }
+.qc-comments { margin: 8px 0 0 27px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--border2); font-family: var(--mono); font-size: 9px; color: var(--text-dim); line-height: 1.6; }
+.qc-comments div + div { margin-top: 5px; }
+.qc-comments span { color: var(--accent); margin-right: 8px; text-transform: uppercase; letter-spacing: 1px; }
+
 @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
 @keyframes spin   { to{transform:rotate(360deg)} }
 @keyframes slideIn{ from{opacity:0;transform:translateX(10px)} to{opacity:1;transform:translateX(0)} }

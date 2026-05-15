@@ -158,7 +158,16 @@
                 <div class="node-id">{{ b.id }}</div>
                 <div class="node-name">{{ b.name }}</div>
                 <div class="node-meta">
-                  <div class="meta-chip">QC {{ qcLabel(b) }}</div>
+                  <button
+                    class="meta-chip qc-chip"
+                    [class.has-data]="hasQC(b)"
+                    type="button"
+                    (click)="openQcPanel($event, b)"
+                    title="View QC test results"
+                  >
+                    QC {{ qcLabel(b) }}
+                    <i class="pi pi-info-circle" style="font-size:7px;margin-left:3px;opacity:.7"></i>
+                  </button>
                   <div class="meta-chip capa-chip" *ngIf="b.capa">⚠ CAPA</div>
                   <!-- supplier chip: clickable for RM/PM, plain for FG/SF -->
                   <ng-container *ngIf="b.stage === 'RM' || b.stage === 'PM'; else plainSupplier">
@@ -297,7 +306,16 @@
 
         <!-- QC bars -->
         <div class="dp-section">
-          <div class="dp-section-title">// QC Test Results</div>
+          <div class="dp-section-title dp-section-title-action">
+            <span>// QC Test Results</span>
+            <button
+              class="dp-mini-action"
+              type="button"
+              (click)="openQcPanel($event, b)"
+            >
+              VIEW TESTS
+            </button>
+          </div>
           <ng-container *ngIf="detailQcEntries.length > 0; else noDetailQC">
             <div class="qc-bar-wrap" *ngFor="let q of detailQcEntries">
               <div class="qc-bar-label">
@@ -448,7 +466,7 @@
             <div class="sp-eyebrow">{{ selectedType?.label }} - {{ selectedType?.fullLabel }}</div>
             <div class="sp-title">Products
               <span class="sp-title-filter">
-                {{ datePreset === 'quarterly' ? '- 3M' : datePreset === 'halfyearly' ? '- 6M' : datePreset === 'annual' ? '- 1Y' : (customFrom && customTo) ? '- Custom' : '' }}
+                {{ dateRangeBadge() ? '- ' + dateRangeBadge() : '' }}
               </span>
             </div>
           </div>
@@ -468,8 +486,8 @@
         <div class="sp-date-filter">
           <div class="df-row">
             <span class="df-label">DATE RANGE</span>
-            <span class="df-active-hint" *ngIf="datePreset !== 'custom'">
-              {{ datePreset === 'quarterly' ? 'Last 3 months' : datePreset === 'halfyearly' ? 'Last 6 months' : 'Last 12 months' }}
+            <span class="df-active-hint" *ngIf="dateRangeHint()">
+              {{ dateRangeHint() }}
             </span>
           </div>
           <div class="df-presets">
@@ -478,7 +496,17 @@
             <button class="df-btn" [class.active]="datePreset==='annual'"     (click)="setPreset('annual')">Annual</button>
             <button class="df-btn" [class.active]="datePreset==='custom'"     (click)="setPreset('custom')">Custom</button>
           </div>
-          <div class="df-custom" *ngIf="datePreset === 'custom'">
+          <div class="df-custom" style="flex-direction:column;align-items:stretch" *ngIf="datePreset === 'custom'">
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:100%;margin-bottom:2px">
+              <button
+                class="df-btn"
+                style="padding:6px 3px;font-size:8px"
+                *ngFor="let year of customYears"
+                [class.active]="selectedYear === year"
+                (click)="selectCustomYear(year)"
+              >{{ year }}</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;width:100%">
             <div class="df-date-wrap">
               <input #fromInput type="date" class="df-date-input"
                 [(ngModel)]="customFrom" (change)="onCustomDateChange()" />
@@ -493,6 +521,7 @@
               <button class="df-cal-btn" type="button" (click)="openPicker(toInput)" title="Open calendar">
                 <i class="pi pi-calendar"></i>
               </button>
+            </div>
             </div>
           </div>
         </div>
@@ -534,7 +563,7 @@
         </div>
 
         <div class="sp-footer">
-          <span>{{ selectedType?.label }} - {{ datePreset === 'quarterly' ? '3M' : datePreset === 'halfyearly' ? '6M' : datePreset === 'annual' ? '1Y' : 'Custom' }}</span>
+          <span>{{ selectedType?.label }} - {{ dateRangeBadge() || 'Custom' }}</span>
           <span class="sp-footer-count">{{ displayedProducts.length }} records</span>
         </div>
 
@@ -554,7 +583,7 @@
             <div class="sp-eyebrow">Product - {{ selectedProduct }}</div>
             <div class="sp-title">Batches
               <span class="sp-title-filter">
-                {{ datePreset === 'quarterly' ? '- 3M' : datePreset === 'halfyearly' ? '- 6M' : datePreset === 'annual' ? '- 1Y' : customFrom && customTo ? '- Custom' : '' }}
+                {{ dateRangeBadge() ? '- ' + dateRangeBadge() : '' }}
               </span>
             </div>
           </div>
@@ -612,11 +641,141 @@
   </div>
 
 <!-- ── VENDOR DETAILS OVERLAY ── -->
+<!-- QC TEST RESULTS OVERLAY -->
+<div class="vendor-overlay qc-overlay" *ngIf="qcVisible" (click)="closeQcPanel()">
+  <div class="vendor-panel qc-panel" (click)="$event.stopPropagation()">
+
+    <div class="vp-header">
+      <div class="vp-title">// QC Test Results</div>
+      <button class="vp-close" (click)="closeQcPanel()">x</button>
+    </div>
+
+    <div class="vp-body" *ngIf="qcBatch as b">
+      <div class="vp-vendor-name">{{ b.name }}</div>
+
+      <div class="vp-section">
+        <div class="vp-section-title">// Batch Reference</div>
+        <div class="qc-reference-grid">
+          <div class="qc-ref-item">
+            <span class="vp-label">Batch No</span>
+            <span class="vp-value">{{ b.id }}</span>
+          </div>
+          <div class="qc-ref-item">
+            <span class="vp-label">Material</span>
+            <span class="vp-value">{{ b.site }}</span>
+          </div>
+          <div class="qc-ref-item">
+            <span class="vp-label">Type</span>
+            <span class="vp-value" [style.color]="nodeColor(b)">{{ stageNames[b.stage] }}</span>
+          </div>
+          <div class="qc-ref-item">
+            <span class="vp-label">Status</span>
+            <span class="badge {{ 'badge-' + b.status }}">{{ statusLabel[b.status] | uppercase }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="vp-loading" *ngIf="qcLoading">
+        <div class="vp-spinner"></div>
+        <span>LOADING TEST RESULTS...</span>
+      </div>
+
+      <div class="vp-no-siblings" *ngIf="!qcLoading && qcError">
+        Could not load QC test results
+      </div>
+
+      <ng-container *ngIf="!qcLoading && !qcError && qcSummary as summary">
+        <div class="qc-summary-grid">
+          <div class="qc-summary-card">
+            <span class="qc-summary-label">Total Tests</span>
+            <strong>{{ summary.total_tests }}</strong>
+          </div>
+          <div class="qc-summary-card">
+            <span class="qc-summary-label">Passed</span>
+            <strong style="color:var(--pass)">{{ summary.passed_tests }}</strong>
+          </div>
+          <div class="qc-summary-card">
+            <span class="qc-summary-label">Failed</span>
+            <strong style="color:var(--fail)">{{ summary.failed_tests }}</strong>
+          </div>
+          <div class="qc-summary-card">
+            <span class="qc-summary-label">Pass Rate</span>
+            <strong [style.color]="qcColor(summary.pass_rate)">{{ summary.pass_rate }}%</strong>
+          </div>
+        </div>
+
+        <div class="vp-no-siblings" *ngIf="qcRows.length === 0">
+          No QC data found for this batch
+        </div>
+
+        <div class="vp-section" *ngIf="qcRows.length > 0">
+          <div class="vp-section-title">
+            // Tests Performed
+            <span class="vp-count-badge">{{ qcRows.length }}</span>
+          </div>
+
+          <div class="qc-table">
+            <div class="qc-table-head">
+              <span>Test</span>
+              <span>Status</span>
+              <span>Test Date</span>
+              <span>Duration</span>
+            </div>
+
+            <div class="qc-test-row" *ngFor="let t of qcRows">
+              <div class="qc-test-main">
+                <div class="qc-test-name">
+                  <span class="qc-test-index">{{ t.index }}</span>
+                  <span>{{ t.testName }}</span>
+                </div>
+                <span class="qc-status-pill" [ngClass]="qcStatusClass(t.status)">
+                  {{ qcStatusLabel(t.status) }}
+                </span>
+                <span class="qc-test-date">{{ t.testDate }}</span>
+                <span class="qc-test-duration">{{ t.duration }}</span>
+              </div>
+
+              <div class="qc-test-meta">
+                <span>Module: {{ t.module }}</span>
+                <span>Type: {{ t.type }}</span>
+                <span>AR: {{ t.arNo }}</span>
+                <span>Result: {{ t.resultNo }}</span>
+                <span>Code: {{ t.testCode }}</span>
+                <span>Critical: {{ t.criticalFlag }}</span>
+                <span>Limit: {{ t.limit }}</span>
+                <span>LSL/USL: {{ t.lsl }} / {{ t.usl }}</span>
+                <span>PF: {{ t.pfSummary }}</span>
+                <span>By: {{ t.createdBy }}</span>
+              </div>
+
+              <div class="qc-comments" *ngIf="t.review !== '-' || t.investigation !== '-'">
+                <div *ngIf="t.review !== '-'"><span>Review</span>{{ t.review }}</div>
+                <div *ngIf="t.investigation !== '-'"><span>Investigation</span>{{ t.investigation }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+</div>
+
+<!-- VENDOR DETAILS OVERLAY -->
 <div class="vendor-overlay" *ngIf="vendorVisible" (click)="closeVendorPanel()">
   <div class="vendor-panel" (click)="$event.stopPropagation()">
 
     <div class="vp-header">
       <div class="vp-title">// Vendor Details</div>
+      <button
+        class="vp-close"
+        style="margin-left:auto;margin-right:8px;color:var(--accent)"
+        type="button"
+        title="Vendor intelligence"
+        aria-label="Open vendor intelligence"
+        (click)="openVendorIntelligence($event, vendorBatch)"
+      >
+        <i class="pi pi-chart-line" style="font-size:13px"></i>
+      </button>
       <button class="vp-close" (click)="closeVendorPanel()">✕</button>
     </div>
 

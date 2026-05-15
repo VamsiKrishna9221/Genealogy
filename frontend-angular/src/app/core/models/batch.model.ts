@@ -175,6 +175,46 @@ export const STATUS_LABEL: Record<string, string> = {
   pass: 'PASS', fail: 'FAIL', hold: 'HOLD', pend: 'PEND', passed: 'PASS', failed: 'FAIL'
 };
 
+export interface TestResultRow {
+  [key: string]: unknown;
+  RESULT_NO?: number | string | null;
+  RESULT_CODE?: number | string | null;
+  AR_NO?: string | null;
+  MODULE_CATEGORY?: string | null;
+  TEST_NAME?: string | null;
+  TEST_TYPE?: string | null;
+  TEST_CODE?: string | null;
+  Critical_Flag?: string | null;
+  CREATED_ON?: string | null;
+  MFG_DATE?: string | null;
+  EXP_DATE?: string | null;
+  STANDARD_TIME?: number | string | null;
+  PASS_LIMIT_DESCRIPTION?: string | null;
+  LSL?: number | string | null;
+  USL?: number | string | null;
+  MIN_PF?: string | null;
+  MAX_PF?: string | null;
+  AVG_PF?: string | null;
+  SD_PF?: string | null;
+  RSD_PF?: string | null;
+  READINGS1_PF?: string | null;
+  READINGS2_PF?: string | null;
+  OOS_FLAG_INSIGHTS?: string | null;
+  OOS_FLAG_NC?: string | null;
+  CREATED_BY?: string | null;
+  REVIEW_COMMENT?: string | null;
+  INVESTIGATION_COMMENT?: string | null;
+}
+
+export interface TestResultSummary {
+  total_tests: number;
+  passed_tests: number;
+  failed_tests: number;
+  pass_rate: number;
+  tests: TestResultRow[];
+  error?: string;
+}
+
 export interface VendorBatch {
   product_code: string;
   product_name: string;
@@ -183,6 +223,27 @@ export interface VendorBatch {
   batch_count: number;
   total_qty: number;
   latest_date: string;
+}
+
+export interface VendorClient {
+  name: string;
+  article_count: number;
+}
+
+export interface RawArticle {
+  [key: string]: unknown;
+  id?: number;
+  clients?: string[];
+  source?: string | null;
+  publisher?: string | null;
+  title?: string | null;
+  url?: string | null;
+  published?: string | null;
+  published_at?: string | null;
+  snippet?: string | null;
+  category?: string | null;
+  relevance_score?: number | null;
+  processing_status?: string | null;
 }
 
 export interface BatchTrendsData {

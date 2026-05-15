@@ -1,0 +1,5 @@
+<div class="empty-state" [class.large]="large" [class.error]="tone === 'error'">
+  <i class="{{ icon }}" *ngIf="icon"></i>
+  <strong *ngIf="title">{{ title }}</strong>
+  <span>{{ message }}</span>
+</div>

@@ -1,0 +1,38 @@
+:host {
+  display: block;
+}
+
+.metric-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 82px;
+  padding: 7px 10px;
+  border: 1px solid rgba(0,55,211,.18);
+  background: var(--accent-dim);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+
+  i {
+    color: var(--metric-accent);
+    font-size: 13px;
+  }
+
+  span {
+    display: block;
+    font-size: 15px;
+    color: var(--metric-accent);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  small {
+    display: block;
+    color: var(--text-dim);
+    font-size: 9px;
+    margin-top: 2px;
+  }
+}

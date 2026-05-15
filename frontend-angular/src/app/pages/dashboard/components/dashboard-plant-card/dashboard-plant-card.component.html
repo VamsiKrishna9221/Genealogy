@@ -1,0 +1,25 @@
+<div
+  class="plant-card"
+  [class.active]="active"
+  [style.--pc-color]="color"
+  [style.--pc-bg]="background"
+  (click)="selected.emit(plant)"
+>
+  <div class="pc-top">
+    <div class="pc-sk">[{{ plant.plant_sk }}]</div>
+    <div class="pc-name">{{ plant.plant_name }}</div>
+    <div class="pc-total">{{ plant.total_count | number }}<span class="pc-total-lbl"> records</span></div>
+  </div>
+  <div class="pc-types">
+    <span
+      class="pc-type-chip"
+      *ngFor="let t of plant.types"
+      [class.pc-chip-fg]="plant.type_param_names[t] === 'FG'"
+      [class.pc-chip-sfg]="plant.type_param_names[t] === 'SFG'"
+      [class.pc-chip-rm]="plant.type_param_names[t] === 'RM'"
+      [class.pc-chip-pm]="plant.type_param_names[t] === 'PM'"
+      [class.pc-chip-cb]="plant.type_param_names[t] === 'CB'"
+    >{{ t }}: {{ plant.type_counts[t] | number }}</span>
+  </div>
+  <div class="pc-arrow">→</div>
+</div>
